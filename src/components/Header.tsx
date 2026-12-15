@@ -74,21 +74,7 @@ export const Header: React.FC<HeaderProps> = ({
               <Compass className="w-3.5 h-3.5" />
               <span>This Weekend</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('sources')}
-              className={`px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === 'sources'
-                  ? 'bg-stone-900 text-white shadow-xs'
-                  : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
-              }`}
-            >
-              <Database className="w-3.5 h-3.5 text-emerald-700" />
-              <span>Data Sources</span>
-              {hasLiveData && (
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" title="Live OpenData connected" />
-              )}
-            </button>
+
             <button
               type="button"
               onClick={() => setActiveTab('resources')}

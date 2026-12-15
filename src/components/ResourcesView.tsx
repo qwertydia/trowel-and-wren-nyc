@@ -149,20 +149,30 @@ const BOROUGH_ORGANIZATION_GROUPS: BoroughOrgGroup[] = [
         url: 'https://www.grownyc.org/volunteer',
       },
       {
-        name: 'New York Cares',
-        description: 'Citywide civic volunteering spanning park cleanups, school gardens, and neighborhood beautification.',
-        url: 'https://www.newyorkcares.org/volunteer',
-      },
-      {
         name: 'Trees New York',
         description: 'Citizen Pruner courses, street tree care workshops, and urban forestry stewardship across NYC.',
-        url: 'https://treesny.org/volunteer/',
+        url: 'https://treesny.org/citizen-pruners-stewardship/citizen-pruner-course/',
+      },
+      {
+        name: 'Lower East Side Ecology Center — Master Composter',
+        description: 'Master Composter certification, soil health training, and neighborhood composting stewardship.',
+        url: 'https://www.lesecologycenter.org/education/master-composter/',
+      },
+      {
+        name: 'Big Reuse',
+        description: 'Street tree care, community composting sites, and urban forestry volunteer days across NYC.',
+        url: 'https://bigreuse.org/pages/volunteer',
+      },
+      {
+        name: 'New York Cares',
+        description: 'Citywide civic volunteering spanning park cleanups, school gardens, neighborhood beautification and more.',
+        url: 'https://www.newyorkcares.org/volunteers?category%5B%5D=Outdoor+Revitalization',
       },
     ],
   },
   {
     borough: 'Manhattan',
-    subtitle: 'Riverfront parks, historic conservancies & waterfront stewardship',
+    subtitle: 'Riverfront parks, historic conservancies, composting & waterfront stewardship',
     icon: <MapPin className="w-4 h-4 text-emerald-800" />,
     organizations: [
       {
@@ -180,22 +190,22 @@ const BOROUGH_ORGANIZATION_GROUPS: BoroughOrgGroup[] = [
         description: 'Island-wide horticulture, urban agriculture, coastal ecology, and volunteer stewardship.',
         url: 'https://www.govisland.com/volunteer',
       },
-      {
-        name: 'Solar One / Stuyvesant Cove Park',
-        description: 'East River native plant shoreline park stewardship and environmental education in Manhattan.',
-        url: 'https://stuyvesantcove.org',
-      },
     ],
   },
   {
     borough: 'Bronx',
-    subtitle: 'Botanical collections, native forest programs & horticulture volunteering',
+    subtitle: 'Botanical collections, community garden outreach & horticulture volunteering',
     icon: <MapPin className="w-4 h-4 text-emerald-800" />,
     organizations: [
       {
         name: 'New York Botanical Garden',
         description: 'Botanical collections, horticulture volunteering, native forest programs, and seasonal classes in the Bronx.',
         url: 'https://www.nybg.org/about/work-with-us/volunteer/',
+      },
+      {
+        name: 'NYBG Bronx Green-Up',
+        description: 'Community garden workshops, urban agriculture technical assistance, and neighborhood compost outreach across the Bronx.',
+        url: 'https://www.nybg.org/gardens/bronx-green-up/events/',
       },
     ],
   },

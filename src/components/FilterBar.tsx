@@ -692,12 +692,13 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   }
                   className="w-full bg-stone-50 border border-stone-300 text-xs rounded-md px-2.5 py-1.5 text-stone-800 focus:ring-2 focus:ring-emerald-800 focus:outline-hidden"
                 >
-                  <option value="all">All Sources (NYC OpenData)</option>
+                  <option value="all">All Sources (OpenData &amp; Nonprofits)</option>
                   <option value="greenthumb-opendata">
                     NYC Parks GreenThumb Gardens {!isGreenThumbSeason() ? '(Winter Recess until Apr 1)' : ''}
                   </option>
                   <option value="nycparks-opendata">NYC Parks Public Events (14-Day)</option>
                   <option value="nycparks-permits-opendata">NYC Parks Permitted Events (30-Day)</option>
+                  <option value="harlem-grown">Harlem Grown (Urban Farms)</option>
                 </select>
                 {filters.dataSourceFilter === 'greenthumb-opendata' && !isGreenThumbSeason() && (
                   <p className="mt-1.5 text-[11px] text-amber-800 bg-amber-50 border border-amber-200/80 rounded px-2 py-1 leading-snug">

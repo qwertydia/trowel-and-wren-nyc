@@ -153,7 +153,7 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
             {liveCount} Active Feeds
           </span>
           <span className="text-[11px] text-stone-500 mt-0.5 block">
-            NYC Parks &amp; GreenThumb
+            NYC Parks, GreenThumb &amp; Nonprofits
           </span>
         </div>
 
@@ -225,7 +225,11 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                       {isLive && (
                         <span className="text-[11px] font-semibold text-emerald-900 bg-emerald-100/80 px-2 py-0.5 rounded border border-emerald-300/60 flex items-center gap-1">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
-                          <span>Live NYC OpenData (SODA 2.0)</span>
+                          <span>
+                            {source.id === 'harlem-grown'
+                              ? 'Live Nonprofit Feed (JSON)'
+                              : 'Live NYC OpenData (SODA 2.0)'}
+                          </span>
                         </span>
                       )}
 
@@ -272,18 +276,26 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 rounded transition-colors shadow-2xs cursor-pointer"
                         >
                           <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-                          <span>{isSyncing ? 'Pulling Data...' : 'Pull New Data (500)'}</span>
+                          <span>
+                            {isSyncing
+                              ? 'Pulling Data...'
+                              : source.id === 'harlem-grown'
+                              ? 'Pull Latest Feed'
+                              : 'Pull New Data (500)'}
+                          </span>
                         </button>
 
-                        <button
-                          type="button"
-                          onClick={() => handlePull(source.id, 1000)}
-                          disabled={isSyncing}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 disabled:opacity-50 rounded transition-colors cursor-pointer"
-                          title="Pull larger batch of 1000 records from NYC OpenData"
-                        >
-                          <span>1000</span>
-                        </button>
+                        {source.id !== 'harlem-grown' && (
+                          <button
+                            type="button"
+                            onClick={() => handlePull(source.id, 1000)}
+                            disabled={isSyncing}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 disabled:opacity-50 rounded transition-colors cursor-pointer"
+                            title="Pull larger batch of 1000 records from NYC OpenData"
+                          >
+                            <span>1000</span>
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -306,7 +318,9 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                         <span className="truncate">{source.sourceLastUpdated || 'Querying header...'}</span>
                       </div>
                       <span className="text-[10px] text-stone-400 mt-0.5 block">
-                        Reported by SODA Last-Modified header
+                        {source.id === 'harlem-grown'
+                          ? 'Reported by HTTP Last-Modified header'
+                          : 'Reported by SODA Last-Modified header'}
                       </span>
                     </div>
 

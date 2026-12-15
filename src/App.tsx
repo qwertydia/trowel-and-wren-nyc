@@ -77,6 +77,7 @@ function loadSavedFilters(): FilterState {
       'greenthumb-opendata',
       'nycparks-opendata',
       'nycparks-permits-opendata',
+      'harlem-grown',
     ]);
     const dataSourceFilter =
       typeof parsed.dataSourceFilter === 'string' &&

@@ -13,25 +13,13 @@ import {
 import { NatureEvent } from '../types/natureEvents';
 import { formatEventLocation, isVirtualEvent } from '../utils/transitUtils';
 import { isGreenThumbSeason } from '../utils/eventTimeFilters';
+import { resolveEventDetailsLink, resolveEventDataSourceLink } from '../utils/eventLinks';
 
 interface EventModalProps {
   event: NatureEvent | null;
   onClose: () => void;
   isSaved: boolean;
   onToggleSave: (eventId: string) => void;
-}
-
-function getDefaultDataSourceUrl(dataSourceId?: string): string {
-  if (dataSourceId === 'greenthumb-opendata') {
-    return 'https://data.cityofnewyork.us/Environment/GreenThumb-Garden-Info/p78i-pat6';
-  }
-  if (dataSourceId === 'nycparks-opendata') {
-    return 'https://data.cityofnewyork.us/City-Government/NYC-Parks-Public-Events-Upcoming-14-Days/w3wp-dpdi';
-  }
-  if (dataSourceId === 'nycparks-permits-opendata') {
-    return 'https://data.cityofnewyork.us/City-Government/NYC-Permitted-Event-Information/tvpp-9vvx';
-  }
-  return 'https://opendata.cityofnewyork.us';
 }
 
 function limitToTwoSentences(text: string): string {
@@ -75,20 +63,15 @@ export const EventModal: React.FC<EventModalProps> = ({
   if (!event) return null;
 
   const virtualEvent = isVirtualEvent(event);
-  const eventDetailsUrl = event.parkUrl || event.signUpUrl;
+  const { url: eventDetailsUrl, modalLabel: eventDetailsLabel } = resolveEventDetailsLink(event);
   const googleMapsAddressUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     formatEventLocation(event)
   )}`;
-  const dataSourceUrl = event.dataSourceUrl || getDefaultDataSourceUrl(event.dataSourceId);
-  const dataSourceLabel =
-    event.dataSourceName ||
-    (event.dataSourceId === 'greenthumb-opendata'
-      ? 'NYC Parks GreenThumb (OpenData API)'
-      : event.dataSourceId === 'nycparks-opendata'
-      ? 'NYC Parks Public Events (OpenData API)'
-      : event.dataSourceId === 'nycparks-permits-opendata'
-      ? 'NYC Parks Permitted Events (OpenData API)'
-      : 'NYC OpenData');
+  const {
+    url: dataSourceUrl,
+    label: dataSourceLabel,
+    linkText: dataSourceLinkText,
+  } = resolveEventDataSourceLink(event);
 
   const isGardenWinterRecess =
     (event.dataSourceId === 'greenthumb-opendata' ||
@@ -279,13 +262,7 @@ export const EventModal: React.FC<EventModalProps> = ({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#1B3C2C] hover:bg-[#12281D] rounded-md transition-colors shadow-2xs"
               >
-                <span>
-                  {event.dataSourceId === 'greenthumb-opendata'
-                    ? 'View Official Garden Page'
-                    : /\/events\/\d{4}\/\d{2}\/\d{2}$/.test(eventDetailsUrl)
-                    ? 'View NYC Parks Calendar for Date'
-                    : 'View Event Details on NYC Parks'}
-                </span>
+                <span>{eventDetailsLabel}</span>
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
               </a>
             </div>
@@ -331,7 +308,7 @@ export const EventModal: React.FC<EventModalProps> = ({
                 rel="noopener noreferrer"
                 className="text-emerald-800 hover:text-emerald-950 inline-flex items-center gap-1 font-medium hover:underline"
               >
-                <span>NYC OpenData</span>
+                <span>{dataSourceLinkText}</span>
                 <ExternalLink className="w-3 h-3 shrink-0" />
               </a>
               {event.lastFetchedAt && (

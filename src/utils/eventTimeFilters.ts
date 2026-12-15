@@ -36,21 +36,33 @@ const DAY_ABBR_MAP: Record<string, DayOfWeek> = {
  * Examines scheduleDetails, title, and falls back to nextDate.
  */
 export function getEventDaysOfWeek(event: NatureEvent): DayOfWeek[] {
+  if (event.recurrence === 'One-time' && event.nextDate) {
+    const parts = event.nextDate.split('-');
+    if (parts.length === 3) {
+      const y = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10) - 1;
+      const d = parseInt(parts[2], 10);
+      const dt = new Date(y, m, d);
+      const mapJsDay: Record<number, DayOfWeek> = {
+        0: 'Sunday',
+        1: 'Monday',
+        2: 'Tuesday',
+        3: 'Wednesday',
+        4: 'Thursday',
+        5: 'Friday',
+        6: 'Saturday',
+      };
+      const foundDay = mapJsDay[dt.getDay()];
+      if (foundDay) {
+        return [foundDay];
+      }
+    }
+  }
+
   const details = `${event.scheduleDetails || ''} ${event.title || ''}`.toLowerCase();
   const matchedDays = new Set<DayOfWeek>();
 
-  // Check for keywords
-  if (details.includes('weekday')) {
-    ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].forEach((d) =>
-      matchedDays.add(d as DayOfWeek)
-    );
-  }
-  if (details.includes('weekend')) {
-    matchedDays.add('Saturday');
-    matchedDays.add('Sunday');
-  }
-
-  // Check for day ranges e.g. "Mon - Fri" or "Monday to Friday" or "Sat - Sun"
+  // Check for day ranges e.g. "Mon - Fri" or "Monday–Thursday" or "Sat - Sun"
   const rangeMatch = details.match(
     /\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\s*(?:-|–|—|to|through)\s*(mon|tue|wed|thu|fri|sat|sun)[a-z]*/i
   );
@@ -85,6 +97,19 @@ export function getEventDaysOfWeek(event: NatureEvent): DayOfWeek[] {
       matchedDays.add(day);
     }
   });
+
+  // Only fall back to generic keywords if no explicit days or ranges were matched
+  if (matchedDays.size === 0) {
+    if (details.includes('weekday')) {
+      ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].forEach((d) =>
+        matchedDays.add(d as DayOfWeek)
+      );
+    }
+    if (details.includes('weekend')) {
+      matchedDays.add('Saturday');
+      matchedDays.add('Sunday');
+    }
+  }
 
   // If ongoing or flexible shifts mentioned and no specific day, it occurs throughout the week
   if (
@@ -312,15 +337,6 @@ export function getExplicitScheduledDays(event: NatureEvent): DayOfWeek[] {
   if (details.includes('daily') || details.includes('every day')) {
     return [...ALL_DAYS_OF_WEEK];
   }
-  if (details.includes('weekday')) {
-    ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].forEach((d) =>
-      matchedDays.add(d as DayOfWeek)
-    );
-  }
-  if (details.includes('weekend')) {
-    matchedDays.add('Saturday');
-    matchedDays.add('Sunday');
-  }
 
   const rangeMatch = details.match(
     /\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\s*(?:-|–|—|to|through)\s*(mon|tue|wed|thu|fri|sat|sun)[a-z]*/i
@@ -355,6 +371,18 @@ export function getExplicitScheduledDays(event: NatureEvent): DayOfWeek[] {
       matchedDays.add(day);
     }
   });
+
+  if (matchedDays.size === 0) {
+    if (details.includes('weekday')) {
+      ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].forEach((d) =>
+        matchedDays.add(d as DayOfWeek)
+      );
+    }
+    if (details.includes('weekend')) {
+      matchedDays.add('Saturday');
+      matchedDays.add('Sunday');
+    }
+  }
 
   return Array.from(matchedDays);
 }

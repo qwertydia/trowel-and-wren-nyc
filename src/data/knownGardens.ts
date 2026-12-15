@@ -62,4 +62,20 @@ export const KNOWN_GARDENS: Record<string, KnownGardenInfo> = {
     volunteerUrl: 'https://www.eastnewyorkfarms.org',
     websiteUrl: 'https://www.eastnewyorkfarms.org',
   },
+  'harlem grown': {
+    volunteerUrl: 'https://harlemgrown.volunteerhub.com/vv2/#_',
+    websiteUrl: 'https://www.harlemgrown.org',
+  },
+  '134th street farm': {
+    volunteerUrl: 'https://harlemgrown.volunteerhub.com/vv2/#_',
+    websiteUrl: 'https://www.harlemgrown.org',
+  },
+  '127th street farm': {
+    volunteerUrl: 'https://harlemgrown.volunteerhub.com/vv2/#_',
+    websiteUrl: 'https://www.harlemgrown.org',
+  },
+  '131st street farm': {
+    volunteerUrl: 'https://harlemgrown.volunteerhub.com/vv2/#_',
+    websiteUrl: 'https://www.harlemgrown.org',
+  },
 };

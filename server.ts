@@ -8,6 +8,7 @@ import {
   fetchGreenThumbGardens,
   fetchNYCParksPublicEvents,
   fetchNYCParksPermittedEvents,
+  fetchHarlemGrownEvents,
   deduplicatePermittedAgainstPublic,
   formatDateToFriendly,
 } from './src/services/dataSourceManager.ts';
@@ -60,7 +61,8 @@ function clampBatchSize(raw: unknown): number {
 function sanitizeSourceId(raw: unknown): string | undefined {
   return raw === 'greenthumb-opendata' ||
     raw === 'nycparks-opendata' ||
-    raw === 'nycparks-permits-opendata'
+    raw === 'nycparks-permits-opendata' ||
+    raw === 'harlem-grown'
     ? raw
     : undefined;
 }
@@ -171,11 +173,13 @@ async function runBackendPipeline(options?: {
     const pullGreenThumb = !targetSourceId || targetSourceId === 'greenthumb-opendata';
     const pullPublicParks = !targetSourceId || targetSourceId === 'nycparks-opendata';
     const pullPermittedParks = !targetSourceId || targetSourceId === 'nycparks-permits-opendata';
+    const pullHarlemGrown = !targetSourceId || targetSourceId === 'harlem-grown';
 
-    // Pull GreenThumb and Public 14-day Events in parallel first so Public coords/events can inform Permits deduplication
-    const [gtResult, publicParksResult] = await Promise.allSettled([
+    // Pull GreenThumb, Public 14-day Events, and Harlem Grown in parallel first
+    const [gtResult, publicParksResult, harlemGrownResult] = await Promise.allSettled([
       pullGreenThumb ? fetchGreenThumbGardens({ batchSize }) : Promise.resolve(null),
       pullPublicParks ? fetchNYCParksPublicEvents({ batchSize }) : Promise.resolve(null),
+      pullHarlemGrown ? fetchHarlemGrownEvents() : Promise.resolve(null),
     ]);
 
     if (pullGreenThumb) {
@@ -277,15 +281,43 @@ async function runBackendPipeline(options?: {
       };
     }
 
+    if (pullHarlemGrown) {
+      const baseMeta = updatedSources['harlem-grown'];
+      if (harlemGrownResult.status === 'fulfilled' && harlemGrownResult.value) {
+        nextEvents = [
+          ...nextEvents.filter((e) => e.dataSourceId !== 'harlem-grown'),
+          ...harlemGrownResult.value.events,
+        ];
+        updatedSources['harlem-grown'] = {
+          ...baseMeta,
+          status: 'synced',
+          lastPulledAt: nowFriendly,
+          recordCount: harlemGrownResult.value.events.length,
+          statusMessage: `Shared server cache: ${harlemGrownResult.value.events.length} Harlem Grown shifts & events`,
+          sourceLastUpdated: harlemGrownResult.value.lastModifiedHeader
+            ? formatDateToFriendly(harlemGrownResult.value.lastModifiedHeader)
+            : baseMeta.sourceLastUpdated,
+        };
+      } else if (harlemGrownResult.status === 'rejected') {
+        updatedSources['harlem-grown'] = {
+          ...baseMeta,
+          status: 'error',
+          statusMessage: harlemGrownResult.reason?.message || 'Failed to sync Harlem Grown events',
+        };
+      }
+    }
+
     const gtFailed = pullGreenThumb && gtResult.status === 'rejected';
     const publicFailed = pullPublicParks && publicParksResult.status === 'rejected';
+    const hgFailed = pullHarlemGrown && harlemGrownResult.status === 'rejected';
     if (
       (pullGreenThumb ? gtFailed : true) &&
       (pullPublicParks ? publicFailed : true) &&
-      (pullPermittedParks ? permitsFailed : true)
+      (pullPermittedParks ? permitsFailed : true) &&
+      (pullHarlemGrown ? hgFailed : true)
     ) {
       if (memoryCache.events.length === 0) {
-        throw new Error('Failed to pull live data from NYC OpenData endpoints.');
+        throw new Error('Failed to pull live data from NYC OpenData and nonprofit endpoints.');
       }
     }
 

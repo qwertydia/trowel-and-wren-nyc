@@ -113,4 +113,17 @@ test('filterEvents filters correctly by dataSourceFilter', () => {
   assert.strictEqual(result.length, 1);
   assert.strictEqual(result[0].id, 'evt-2');
   assert.strictEqual(result[0].dataSourceId, 'nycparks-opendata');
+
+  const hgEvent: NatureEvent = {
+    ...mockEvents[0],
+    id: 'hg-1',
+    orgName: 'Harlem Grown',
+    dataSourceId: 'harlem-grown',
+  };
+  const hgResult = filterEvents([...mockEvents, hgEvent], {
+    ...defaultFilters,
+    dataSourceFilter: 'harlem-grown',
+  });
+  assert.strictEqual(hgResult.length, 1);
+  assert.strictEqual(hgResult[0].id, 'hg-1');
 });

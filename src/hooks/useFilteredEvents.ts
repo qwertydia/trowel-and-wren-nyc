@@ -98,7 +98,8 @@ export function filterEvents(events: NatureEvent[], filters: FilterState): Natur
       if (
         filters.dataSourceFilter === 'greenthumb-opendata' ||
         filters.dataSourceFilter === 'nycparks-opendata' ||
-        filters.dataSourceFilter === 'nycparks-permits-opendata'
+        filters.dataSourceFilter === 'nycparks-permits-opendata' ||
+        filters.dataSourceFilter === 'harlem-grown'
       ) {
         if (evt.dataSourceId !== filters.dataSourceFilter) {
           return false;

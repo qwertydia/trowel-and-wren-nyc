@@ -67,7 +67,7 @@ export interface NatureEvent {
   shortSummary: string;
   nearestSubway: string;
   transitEstimates: Record<string, TransitEstimate>;
-  dataSourceId?: 'greenthumb-opendata' | 'nycparks-opendata' | 'nycparks-permits-opendata' | string;
+  dataSourceId?: 'greenthumb-opendata' | 'nycparks-opendata' | 'nycparks-permits-opendata' | 'harlem-grown' | string;
   dataSourceName?: string;
   dataSourceUrl?: string;
   parkUrl?: string;
@@ -111,5 +111,5 @@ export interface FilterState {
   endHour: number; // 0 to 24 (default 24, e.g. 11:59 PM)
   allHours: boolean; // default true (meaning all hours of day)
   nonprofitOnly: boolean;
-  dataSourceFilter: string; // 'all' | 'greenthumb-opendata' | 'nycparks-opendata' | 'nycparks-permits-opendata'
+  dataSourceFilter: string; // 'all' | 'greenthumb-opendata' | 'nycparks-opendata' | 'nycparks-permits-opendata' | 'harlem-grown'
 }

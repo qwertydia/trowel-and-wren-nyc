@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { NatureEvent } from '../types/natureEvents';
 import { getEventTimeBreakdown } from '../utils/transitUtils';
+import { resolveEventDetailsLink } from '../utils/eventLinks';
 
 interface EventCardProps {
   event: NatureEvent;
@@ -27,7 +28,7 @@ export const EventCard: React.FC<EventCardProps> = ({
   onSelectEvent,
 }) => {
   const timeBreakdown = getEventTimeBreakdown(event, transitHubId);
-  const eventDetailsUrl = event.parkUrl || event.signUpUrl;
+  const { url: eventDetailsUrl, cardLabel, cardTitle } = resolveEventDetailsLink(event);
 
   return (
     <article className="group bg-white border border-stone-200 rounded-lg overflow-hidden flex flex-col hover:border-stone-400 transition-all duration-200 shadow-xs">
@@ -111,6 +112,12 @@ export const EventCard: React.FC<EventCardProps> = ({
                 <span className="text-[10px] text-teal-800 bg-teal-50 px-1 py-0.2 border border-teal-200/60 rounded-xs font-semibold flex items-center gap-0.5">
                   <span className="w-1 h-1 rounded-full bg-teal-600" />
                   <span>Parks Permits OpenData</span>
+                </span>
+              )}
+              {event.dataSourceId === 'harlem-grown' && (
+                <span className="text-[10px] text-emerald-800 bg-emerald-50 px-1 py-0.2 border border-emerald-200/60 rounded-xs font-semibold flex items-center gap-0.5">
+                  <span className="w-1 h-1 rounded-full bg-emerald-600" />
+                  <span>Harlem Grown Feed</span>
                 </span>
               )}
             </div>
@@ -210,9 +217,9 @@ export const EventCard: React.FC<EventCardProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 hover:text-emerald-950 bg-emerald-50 hover:bg-emerald-100/80 px-2.5 py-1 rounded border border-emerald-200/60 transition-colors"
-            title="Open official NYC Parks page in new tab"
+            title={cardTitle}
           >
-            <span>NYC Parks Page</span>
+            <span>{cardLabel}</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </a>
         </div>

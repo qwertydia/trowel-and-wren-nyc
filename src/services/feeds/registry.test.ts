@@ -35,3 +35,18 @@ test('INITIAL_DATA_SOURCES registers Van Cortlandt Park Alliance metadata', () =
   assert.strictEqual(vcpa.portalUrl, 'https://vancortlandt.org/calendar-of-events/');
   assert.strictEqual(vcpa.endpointUrl, 'https://vancortlandt.org/wp-json/tribe/events/v1/events');
 });
+
+test('INITIAL_DATA_SOURCES registers Lower East Side Ecology Center metadata', () => {
+  const les = INITIAL_DATA_SOURCES['les-ecology-center'];
+  assert.ok(les, 'les-ecology-center source metadata exists');
+  assert.strictEqual(les.id, 'les-ecology-center');
+  assert.strictEqual(les.type, 'live_api');
+  assert.strictEqual(
+    les.portalUrl,
+    'https://www.lesecologycenter.org/calendar/category/public-events-e-waste/'
+  );
+  assert.strictEqual(
+    les.endpointUrl,
+    'https://www.lesecologycenter.org/wp-json/tribe/events/v1/events?categories=public-events-e-waste'
+  );
+});

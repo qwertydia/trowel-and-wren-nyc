@@ -126,6 +126,12 @@ export const EventCard: React.FC<EventCardProps> = ({
                   <span>Van Cortlandt Feed</span>
                 </span>
               )}
+              {event.dataSourceId === 'les-ecology-center' && (
+                <span className="text-[10px] text-emerald-800 bg-emerald-50 px-1 py-0.2 border border-emerald-200/60 rounded-xs font-semibold flex items-center gap-0.5">
+                  <span className="w-1 h-1 rounded-full bg-emerald-600" />
+                  <span>LES Ecology Feed</span>
+                </span>
+              )}
             </div>
           </div>
 

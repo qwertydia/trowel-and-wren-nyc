@@ -10,6 +10,7 @@ import {
   fetchNYCParksPermittedEvents,
   fetchHarlemGrownEvents,
   fetchVanCortlandtEvents,
+  fetchLesEcologyEvents,
   deduplicatePermittedAgainstPublic,
   formatDateToFriendly,
 } from './src/services/dataSourceManager.ts';
@@ -64,7 +65,8 @@ function sanitizeSourceId(raw: unknown): string | undefined {
     raw === 'nycparks-opendata' ||
     raw === 'nycparks-permits-opendata' ||
     raw === 'harlem-grown' ||
-    raw === 'van-cortlandt-alliance'
+    raw === 'van-cortlandt-alliance' ||
+    raw === 'les-ecology-center'
     ? raw
     : undefined;
 }
@@ -177,14 +179,17 @@ async function runBackendPipeline(options?: {
     const pullPermittedParks = !targetSourceId || targetSourceId === 'nycparks-permits-opendata';
     const pullHarlemGrown = !targetSourceId || targetSourceId === 'harlem-grown';
     const pullVanCortlandt = !targetSourceId || targetSourceId === 'van-cortlandt-alliance';
+    const pullLesEcology = !targetSourceId || targetSourceId === 'les-ecology-center';
 
-    // Pull GreenThumb, Public 14-day Events, Harlem Grown, and Van Cortlandt in parallel first
-    const [gtResult, publicParksResult, harlemGrownResult, vanCortlandtResult] = await Promise.allSettled([
-      pullGreenThumb ? fetchGreenThumbGardens({ batchSize }) : Promise.resolve(null),
-      pullPublicParks ? fetchNYCParksPublicEvents({ batchSize }) : Promise.resolve(null),
-      pullHarlemGrown ? fetchHarlemGrownEvents() : Promise.resolve(null),
-      pullVanCortlandt ? fetchVanCortlandtEvents({ batchSize }) : Promise.resolve(null),
-    ]);
+    // Pull GreenThumb, Public 14-day Events, Harlem Grown, Van Cortlandt, and LES Ecology Center in parallel first
+    const [gtResult, publicParksResult, harlemGrownResult, vanCortlandtResult, lesEcologyResult] =
+      await Promise.allSettled([
+        pullGreenThumb ? fetchGreenThumbGardens({ batchSize }) : Promise.resolve(null),
+        pullPublicParks ? fetchNYCParksPublicEvents({ batchSize }) : Promise.resolve(null),
+        pullHarlemGrown ? fetchHarlemGrownEvents() : Promise.resolve(null),
+        pullVanCortlandt ? fetchVanCortlandtEvents({ batchSize }) : Promise.resolve(null),
+        pullLesEcology ? fetchLesEcologyEvents({ batchSize }) : Promise.resolve(null),
+      ]);
 
     if (pullGreenThumb) {
       const baseMeta = updatedSources['greenthumb-opendata'];
@@ -354,16 +359,45 @@ async function runBackendPipeline(options?: {
       }
     }
 
+    if (pullLesEcology) {
+      const baseMeta = updatedSources['les-ecology-center'];
+      if (lesEcologyResult.status === 'fulfilled' && lesEcologyResult.value) {
+        nextEvents = [
+          ...nextEvents.filter((e) => e.dataSourceId !== 'les-ecology-center'),
+          ...lesEcologyResult.value.events,
+        ];
+        updatedSources['les-ecology-center'] = {
+          ...baseMeta,
+          status: 'synced',
+          lastPulledAt: nowFriendly,
+          recordCount: lesEcologyResult.value.events.length,
+          statusMessage: `Shared server cache: ${lesEcologyResult.value.events.length} LES Ecology Center events`,
+          sourceLastUpdated: lesEcologyResult.value.lastModifiedHeader
+            ? formatDateToFriendly(lesEcologyResult.value.lastModifiedHeader)
+            : baseMeta.sourceLastUpdated,
+        };
+      } else if (lesEcologyResult.status === 'rejected') {
+        updatedSources['les-ecology-center'] = {
+          ...baseMeta,
+          status: 'error',
+          statusMessage:
+            lesEcologyResult.reason?.message || 'Failed to sync LES Ecology Center events',
+        };
+      }
+    }
+
     const gtFailed = pullGreenThumb && gtResult.status === 'rejected';
     const publicFailed = pullPublicParks && publicParksResult.status === 'rejected';
     const hgFailed = pullHarlemGrown && harlemGrownResult.status === 'rejected';
     const vcpaFailed = pullVanCortlandt && vanCortlandtResult.status === 'rejected';
+    const lesFailed = pullLesEcology && lesEcologyResult.status === 'rejected';
     if (
       (pullGreenThumb ? gtFailed : true) &&
       (pullPublicParks ? publicFailed : true) &&
       (pullPermittedParks ? permitsFailed : true) &&
       (pullHarlemGrown ? hgFailed : true) &&
-      (pullVanCortlandt ? vcpaFailed : true)
+      (pullVanCortlandt ? vcpaFailed : true) &&
+      (pullLesEcology ? lesFailed : true)
     ) {
       if (memoryCache.events.length === 0) {
         throw new Error('Failed to pull live data from NYC OpenData and nonprofit endpoints.');

@@ -10,7 +10,6 @@ import {
   Calendar,
   Layers,
   Sparkles,
-  HeartHandshake,
   Database,
   Clock,
 } from 'lucide-react';
@@ -29,6 +28,7 @@ import {
   formatHourDisplay,
   isGreenThumbSeason,
 } from '../utils/eventTimeFilters';
+import { TransitSelector } from './TransitSelector';
 
 interface FilterBarProps {
   filters: FilterState;
@@ -106,6 +106,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     (filters.nonprofitOnly ? 1 : 0) +
     (filters.dataSourceFilter && filters.dataSourceFilter !== 'all' ? 1 : 0) +
     (filters.maxTransitMinutes > 0 ? 1 : 0) +
+    (filters.transitHubId && filters.transitHubId !== 'union_sq' ? 1 : 0) +
     (isDayFilterActive ? 1 : 0) +
     (isHourFilterActive ? 1 : 0) +
     (filters.searchQuery.trim().length > 0 ? 1 : 0);
@@ -259,7 +260,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             }`}
           >
             <Filter className="w-3.5 h-3.5 text-emerald-800" />
-            <span>Filter Criteria</span>
+            <span>More Filters</span>
             {activeFiltersCount > 0 && (
               <span className="w-4 h-4 bg-emerald-800 text-white rounded-full text-[10px] flex items-center justify-center font-bold">
                 {activeFiltersCount}
@@ -286,36 +287,20 @@ export const FilterBar: React.FC<FilterBarProps> = ({
         </div>
       </div>
 
-      {/* Quick Toggles Row */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-1 sm:pb-0">
-        <p className="text-xs text-stone-500">
-          Filter by search, transit travel time, days, activity, or map.
-        </p>
-
-        {/* Quick Active Indicators / Toggles */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Quick Nonprofit Toggle Pill */}
-          <button
-            type="button"
-            onClick={() =>
-              onFilterChange({ ...filters, nonprofitOnly: !filters.nonprofitOnly })
-            }
-            className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
-              filters.nonprofitOnly
-                ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
-                : 'bg-stone-100 text-stone-700 border-stone-200 hover:bg-stone-200'
-            }`}
-            title="Filter only registered 501(c)(3) nonprofit organizations and land trusts"
-          >
-            <HeartHandshake className="w-3.5 h-3.5" />
-            <span>Nonprofit Only</span>
-          </button>
-        </div>
-      </div>
 
       {/* Expanded Multi-Filter Panel */}
       {isExpanded && (
         <div className="pt-4 border-t border-stone-200 space-y-6">
+          {/* Transit Hub & Travel Time Filter */}
+          <TransitSelector
+            selectedHubId={filters.transitHubId}
+            onSelectHub={(hubId) => onFilterChange({ ...filters, transitHubId: hubId })}
+            maxTransitMinutes={filters.maxTransitMinutes}
+            onChangeMaxTransit={(mins) =>
+              onFilterChange({ ...filters, maxTransitMinutes: mins })
+            }
+          />
+
           {/* TOP SECTION: Days of Week & Hours of Day */}
           <div className="bg-stone-50/80 border border-stone-200/90 rounded-lg p-4 space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -676,6 +661,20 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                     </option>
                   ))}
                 </select>
+
+                <div className="pt-2">
+                  <label className="inline-flex items-center gap-2 text-xs text-stone-700 hover:text-stone-900 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={filters.nonprofitOnly}
+                      onChange={() =>
+                        onFilterChange({ ...filters, nonprofitOnly: !filters.nonprofitOnly })
+                      }
+                      className="rounded-xs border-stone-300 text-emerald-800 focus:ring-emerald-700"
+                    />
+                    <span>Only registered 501(c)(3) nonprofits</span>
+                  </label>
+                </div>
               </div>
 
               <div>

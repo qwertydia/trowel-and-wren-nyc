@@ -16,7 +16,6 @@ import {
 } from './types/natureEvents';
 import { TRANSIT_HUBS } from './data/transitHubs';
 import { Header } from './components/Header';
-import { TransitSelector } from './components/TransitSelector';
 import { FilterBar } from './components/FilterBar';
 import { EventCard } from './components/EventCard';
 import { EventModal } from './components/EventModal';
@@ -26,7 +25,6 @@ import { ScheduleView } from './components/ScheduleView';
 import { SavedEventsModal } from './components/SavedEventsModal';
 import { DataSourcesView } from './components/DataSourcesView';
 import { ResourcesView } from './components/ResourcesView';
-import { DataFreshnessBar } from './components/DataFreshnessBar';
 import { useFilteredEvents } from './hooks/useFilteredEvents';
 import {
   formatLocalISODate,
@@ -360,30 +358,7 @@ export default function App() {
       />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {/* Curatorial Editorial Hero Banner */}
-        <section className="bg-stone-900 text-stone-100 rounded-xl overflow-hidden relative shadow-md">
-          <div className="absolute inset-0 z-0 opacity-35 mix-blend-luminosity pointer-events-none">
-            <img
-              src="/src/assets/images/nyc_community_garden_1790198983903.jpg"
-              alt="NYC nature canopy"
-              className="w-full h-full object-cover"
-            />
-          </div>
-          <div className="absolute inset-0 bg-gradient-to-r from-stone-950 via-stone-900/90 to-transparent z-0" />
 
-          <div className="relative z-10 p-6 sm:p-10 max-w-3xl space-y-4">
-            <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-emerald-400 font-semibold">
-              <Sprout className="w-4 h-4" />
-              <span>Public Parks · Community Sanctuaries</span>
-            </div>
-
-            <p className="text-sm sm:text-base text-stone-300 leading-relaxed max-w-2xl font-sans">
-              Discover and and nurture NYC though community garden workdays, native forest restoration
-              and guided ecology tours. Filter by travel time on public transit,
-              recurrence, registration, and host organization.
-            </p>
-          </div>
-        </section>
 
         {/* Dedicated Data Sources & Provenance / Resources Pages */}
         {activeTab === 'sources' ? (
@@ -403,32 +378,9 @@ export default function App() {
           />
         ) : (
           <>
-            {/* Shared Backend Pipeline Freshness Bar */}
-            <DataFreshnessBar
-              sources={sourcesMeta}
-              onPullFreshData={handlePullAllFreshData}
-              onOpenDataSourcesTab={() => setActiveTab('sources')}
-              liveEventsCount={liveEvents.length}
-              syncStatus={freshDataStatus}
-              lastSyncedAt={pipelineMeta.lastSyncedAt}
-              refreshIntervalHours={pipelineMeta.refreshIntervalHours}
-            />
-
             {activeTab !== 'schedule' && (
               <>
-                {/* 1. Public Transit Travel Time Hub Selector */}
-                <section aria-labelledby="transit-hub-heading">
-                  <TransitSelector
-                    selectedHubId={filters.transitHubId}
-                    onSelectHub={(hubId) => setFilters({ ...filters, transitHubId: hubId })}
-                    maxTransitMinutes={filters.maxTransitMinutes}
-                    onChangeMaxTransit={(mins) =>
-                      setFilters({ ...filters, maxTransitMinutes: mins })
-                    }
-                  />
-                </section>
-
-                {/* 2. Comprehensive Filter Engine */}
+                {/* Comprehensive Filter Engine */}
                 <section aria-labelledby="filter-heading">
                   <FilterBar
                     filters={filters}

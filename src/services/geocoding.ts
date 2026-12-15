@@ -279,3 +279,63 @@ export function parseStartTimeMinutes(timeStr: string): number | null {
   if (p === 'am' && h === 12) h = 0;
   return h * 60 + m;
 }
+
+/**
+ * Parses a comma-separated latitude/longitude string (e.g. "40.7829, -73.9654") into coordinates.
+ */
+export function parseCoordinatePair(raw: unknown): { lat: number; lng: number } | null {
+  if (typeof raw !== 'string') return null;
+  const parts = raw.split(',');
+  if (parts.length === 2) {
+    const lat = parseFloat(parts[0].trim());
+    const lng = parseFloat(parts[1].trim());
+    if (!isNaN(lat) && !isNaN(lng) && lat !== 0) {
+      return { lat, lng };
+    }
+  }
+  return null;
+}
+
+/**
+ * Parses ISO start and end timestamp strings into formatted start date, time range string, and duration.
+ */
+export function parseEventTimeRange(
+  startIso?: string,
+  endIso?: string,
+  fallbackDate: string = ''
+): {
+  startDate: string;
+  timeString: string;
+  durationMinutes?: number;
+} {
+  let startDate = fallbackDate;
+  let timeStr = '';
+  let durationMins: number | undefined = undefined;
+
+  if (startIso) {
+    startDate = startIso.split('T')[0];
+    const startMs = new Date(startIso).getTime();
+    const startTimeFormatted = new Date(startIso).toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+
+    if (endIso) {
+      const endMs = new Date(endIso).getTime();
+      const endTimeFormatted = new Date(endIso).toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+      });
+      timeStr = `${startTimeFormatted} – ${endTimeFormatted}`;
+      const diffMins = Math.round((endMs - startMs) / 60000);
+      if (diffMins > 0 && diffMins <= 12 * 60) {
+        durationMins = diffMins;
+      }
+    } else {
+      timeStr = startTimeFormatted;
+    }
+  }
+
+  return { startDate, timeString: timeStr, durationMinutes: durationMins };
+}
+

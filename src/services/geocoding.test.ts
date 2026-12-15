@@ -11,6 +11,8 @@ import {
   computeDurationFromHoursString,
   classifyParkActivityType,
   inferBoroughFromCoords,
+  parseCoordinatePair,
+  parseEventTimeRange,
 } from './geocoding';
 
 test('parseBoroughCode correctly identifies boroughs', () => {
@@ -47,4 +49,25 @@ test('inferBoroughFromCoords estimates borough correctly', () => {
   assert.strictEqual(inferBoroughFromCoords(40.66, -73.969), 'Brooklyn');
   assert.strictEqual(inferBoroughFromCoords(40.84, -73.86), 'Bronx');
   assert.strictEqual(inferBoroughFromCoords(40.60, -74.12), 'Staten Island');
+});
+
+test('parseCoordinatePair parses comma-separated lat/lng strings', () => {
+  assert.deepStrictEqual(parseCoordinatePair('40.7829, -73.9654'), { lat: 40.7829, lng: -73.9654 });
+  assert.deepStrictEqual(parseCoordinatePair('  40.6602 , -73.9690  '), { lat: 40.6602, lng: -73.969 });
+  assert.strictEqual(parseCoordinatePair(''), null);
+  assert.strictEqual(parseCoordinatePair(null), null);
+  assert.strictEqual(parseCoordinatePair('invalid,coords'), null);
+});
+
+test('parseEventTimeRange extracts date, time range, and duration in minutes', () => {
+  const result = parseEventTimeRange('2026-12-20T10:00:00.000', '2026-12-20T12:00:00.000');
+  assert.strictEqual(result.startDate, '2026-12-20');
+  assert.strictEqual(result.durationMinutes, 120);
+  assert.ok(result.timeString.includes('10:00'));
+  assert.ok(result.timeString.includes('12:00'));
+
+  const singleResult = parseEventTimeRange('2026-12-20T10:00:00.000');
+  assert.strictEqual(singleResult.startDate, '2026-12-20');
+  assert.strictEqual(singleResult.durationMinutes, undefined);
+  assert.ok(singleResult.timeString.includes('10:00'));
 });

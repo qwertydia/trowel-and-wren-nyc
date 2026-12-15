@@ -10,6 +10,7 @@ import {
   extractTopicStems,
   areSameParksSession,
   deduplicatePermittedAgainstPublic,
+  createEventContentKey,
 } from './deduplication';
 import { NatureEvent } from '../types/natureEvents';
 
@@ -124,4 +125,18 @@ test('deduplicatePermittedAgainstPublic filters duplicates correctly', () => {
   const deduped = deduplicatePermittedAgainstPublic(publicEvents, permitEvents);
   assert.strictEqual(deduped.length, 1);
   assert.strictEqual(deduped[0].id, 'perm-2');
+});
+
+test('createEventContentKey formats normalized pipe-delimited string', () => {
+  const key = createEventContentKey({
+    title: '  Spring Planting  ',
+    nextDate: '2026-05-01',
+    timeString: '10:00 AM - 1:00 PM',
+    venueName: 'Liz Christy Garden',
+    address: 'Bowery & Houston, Manhattan, NY',
+  });
+  assert.strictEqual(
+    key,
+    'spring planting|2026-05-01|10:00 am - 1:00 pm|liz christy garden|bowery & houston, manhattan, ny'
+  );
 });

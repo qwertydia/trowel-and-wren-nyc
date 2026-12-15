@@ -48,13 +48,21 @@ let memoryCache: SharedCacheFile = {
 let inFlightSync: Promise<SharedCacheFile> | null = null;
 
 function formatFriendlyNow(): string {
-  return new Date().toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
+  return formatDateToFriendly(new Date().toISOString());
+}
+
+function clampBatchSize(raw: unknown): number {
+  return typeof raw === 'number' && Number.isFinite(raw) && raw >= 1 && raw <= 2000
+    ? Math.floor(raw)
+    : DEFAULT_BATCH_SIZE;
+}
+
+function sanitizeSourceId(raw: unknown): string | undefined {
+  return raw === 'greenthumb-opendata' ||
+    raw === 'nycparks-opendata' ||
+    raw === 'nycparks-permits-opendata'
+    ? raw
+    : undefined;
 }
 
 function isCacheStale(cache: SharedCacheFile): boolean {
@@ -137,20 +145,8 @@ async function runBackendPipeline(options?: {
     return inFlightSync;
   }
 
-  const batchSize =
-    typeof options?.batchSize === 'number' &&
-    Number.isFinite(options.batchSize) &&
-    options.batchSize >= 1 &&
-    options.batchSize <= 2000
-      ? Math.floor(options.batchSize)
-      : DEFAULT_BATCH_SIZE;
-
-  const targetSourceId =
-    options?.sourceId === 'greenthumb-opendata' ||
-    options?.sourceId === 'nycparks-opendata' ||
-    options?.sourceId === 'nycparks-permits-opendata'
-      ? options.sourceId
-      : undefined;
+  const batchSize = clampBatchSize(options?.batchSize);
+  const targetSourceId = sanitizeSourceId(options?.sourceId);
 
   inFlightSync = (async () => {
     const nowIso = new Date().toISOString();
@@ -373,23 +369,8 @@ async function startServer(): Promise<void> {
 
   app.post('/api/events/refresh', async (req, res) => {
     try {
-      const rawBatchSize = req.body?.batchSize;
-      const rawSourceId = req.body?.sourceId;
-
-      const batchSize =
-        typeof rawBatchSize === 'number' &&
-        Number.isFinite(rawBatchSize) &&
-        rawBatchSize >= 1 &&
-        rawBatchSize <= 2000
-          ? Math.floor(rawBatchSize)
-          : DEFAULT_BATCH_SIZE;
-
-      const sourceId =
-        rawSourceId === 'greenthumb-opendata' ||
-        rawSourceId === 'nycparks-opendata' ||
-        rawSourceId === 'nycparks-permits-opendata'
-          ? rawSourceId
-          : undefined;
+      const batchSize = clampBatchSize(req.body?.batchSize);
+      const sourceId = sanitizeSourceId(req.body?.sourceId);
 
       const updated = await runBackendPipeline({ batchSize, sourceId });
       res.json({

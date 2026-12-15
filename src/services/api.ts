@@ -20,12 +20,26 @@ import {
   resolveParkCoordinates,
   classifyParkActivityType,
   classifyParkLocationType,
+  parseCoordinatePair,
+  parseEventTimeRange,
 } from './geocoding.ts';
-import { areSameParksSession, deduplicatePermittedAgainstPublic } from './deduplication.ts';
+import {
+  areSameParksSession,
+  deduplicatePermittedAgainstPublic,
+  createEventContentKey,
+} from './deduplication.ts';
 import { KNOWN_PARKS } from '../data/knownParks.ts';
 import { KNOWN_GARDENS } from '../data/knownGardens.ts';
 
 export { KNOWN_PARKS, KNOWN_GARDENS };
+
+export function extractLastModifiedHeader(response: Response): string {
+  return (
+    response.headers.get('x-soda2-truth-last-modified') ||
+    response.headers.get('last-modified') ||
+    new Date().toUTCString()
+  );
+}
 
 export const INITIAL_DATA_SOURCES: Record<string, DataSourceMetadata> = {
   'greenthumb-opendata': {
@@ -202,10 +216,7 @@ export async function fetchGreenThumbGardens(options: DynamicPullOptions = {}): 
     throw new Error(`NYC OpenData responded with status ${response.status}: ${response.statusText}`);
   }
 
-  const lastModifiedHeader =
-    response.headers.get('x-soda2-truth-last-modified') ||
-    response.headers.get('last-modified') ||
-    new Date().toUTCString();
+  const lastModifiedHeader = extractLastModifiedHeader(response);
 
   const records = await response.json();
 
@@ -284,21 +295,7 @@ export async function fetchGreenThumbGardens(options: DynamicPullOptions = {}): 
       ? weekendRange.sundayStr
       : todayStr;
 
-    const baseEstimates: Record<string, any> = {};
-    TRANSIT_HUBS.forEach((hub) => {
-      const dLat = (lat - hub.coordinates.lat) * 69;
-      const dLng = (lng - hub.coordinates.lng) * 53;
-      const miles = Math.sqrt(dLat * dLat + dLng * dLng);
-      let mins = Math.round(15 + miles * 4.3);
-      if (hub.borough !== borough) mins += 8;
-
-      baseEstimates[hub.id] = {
-        hubId: hub.id,
-        durationMinutes: Math.max(12, mins),
-        routes: ['Subway / Bus'],
-        description: `Approx. ${mins} min to ${gardenName} via MTA Transit`,
-      };
-    });
+    const baseEstimates = calculateTransitEstimates(lat, lng, borough, gardenName);
 
     const resolvedLinks = resolveGardenVolunteerLinks(gardenName, parksId);
     const directoryUrl = extractSocrataUrl(dirEntry?.url);
@@ -388,10 +385,7 @@ export async function fetchNYCParksPublicEvents(options: DynamicPullOptions = {}
     throw new Error(`NYC Parks Public Events API responded with status ${response.status}: ${response.statusText}`);
   }
 
-  const lastModifiedHeader =
-    response.headers.get('x-soda2-truth-last-modified') ||
-    response.headers.get('last-modified') ||
-    new Date().toUTCString();
+  const lastModifiedHeader = extractLastModifiedHeader(response);
 
   const records = await response.json();
   const dedupedEvents: NatureEvent[] = [];
@@ -413,17 +407,7 @@ export async function fetchNYCParksPublicEvents(options: DynamicPullOptions = {}
       const cleanLocation =
         rawLocation && !/^nyc public park$/i.test(rawLocation) ? rawLocation : '';
 
-      let parsedCoords: { lat: number; lng: number } | null = null;
-      if (record.coordinates) {
-        const parts = record.coordinates.split(',');
-        if (parts.length === 2) {
-          const lat = parseFloat(parts[0].trim());
-          const lng = parseFloat(parts[1].trim());
-          if (!isNaN(lat) && !isNaN(lng) && lat !== 0) {
-            parsedCoords = { lat, lng };
-          }
-        }
-      }
+      const parsedCoords = parseCoordinatePair(record.coordinates);
 
       let borough: Borough = 'Manhattan';
       if (parkId.startsWith('B')) borough = 'Brooklyn';
@@ -459,31 +443,8 @@ export async function fetchNYCParksPublicEvents(options: DynamicPullOptions = {}
         address = `${borough}, NY`;
       }
 
-      let startDate = todayStr;
-      let timeStr = '';
-      let durationMins: number | undefined = undefined;
-      if (record.starttime) {
-        startDate = record.starttime.split('T')[0];
-        const startMs = new Date(record.starttime).getTime();
-        const startTimeFormatted = new Date(record.starttime).toLocaleTimeString('en-US', {
-          hour: 'numeric',
-          minute: '2-digit',
-        });
-        if (record.endtime) {
-          const endMs = new Date(record.endtime).getTime();
-          const endTimeFormatted = new Date(record.endtime).toLocaleTimeString('en-US', {
-            hour: 'numeric',
-            minute: '2-digit',
-          });
-          timeStr = `${startTimeFormatted} – ${endTimeFormatted}`;
-          const diffMins = Math.round((endMs - startMs) / 60000);
-          if (diffMins > 0 && diffMins <= 12 * 60) {
-            durationMins = diffMins;
-          }
-        } else {
-          timeStr = startTimeFormatted;
-        }
-      }
+      const { startDate, timeString: timeStr, durationMinutes: durationMins } =
+        parseEventTimeRange(record.starttime, record.endtime, todayStr);
 
       const actType = classifyParkActivityType(title, record.categories || '');
       const locType = classifyParkLocationType(venueName, locationLabel);
@@ -562,9 +523,7 @@ export async function fetchNYCParksPublicEvents(options: DynamicPullOptions = {}
         verificationNote: 'Confirmed upcoming scheduled session in NYC Parks 14-day public events feed.',
       };
 
-      const contentKey = [evt.title, evt.nextDate, evt.timeString, evt.venueName, evt.address]
-        .map((part) => (part || '').toLowerCase().replace(/\s+/g, ' ').trim())
-        .join('|');
+      const contentKey = createEventContentKey(evt);
 
       const existingIdx = seenContentKeys.get(contentKey);
       if (existingIdx === undefined) {
@@ -620,10 +579,7 @@ export async function fetchNYCParksPermittedEvents(
     throw new Error(`NYC Parks Permitted Events API responded with status ${permitResp.status}: ${permitResp.statusText}`);
   }
 
-  const lastModifiedHeader =
-    permitResp.headers.get('x-soda2-truth-last-modified') ||
-    permitResp.headers.get('last-modified') ||
-    new Date().toUTCString();
+  const lastModifiedHeader = extractLastModifiedHeader(permitResp);
 
   const allPublicByDate = new Map<
     string,
@@ -646,26 +602,13 @@ export async function fetchNYCParksPermittedEvents(
       if (Array.isArray(allPubRecords)) {
         for (const pubRec of allPubRecords) {
           if (!pubRec?.starttime) continue;
-          const pubDate = pubRec.starttime.split('T')[0];
+          const { startDate: pubDate, timeString: startFormatted } =
+            parseEventTimeRange(pubRec.starttime, undefined, todayStr);
           const pubVenue = (pubRec.parknames || pubRec.location || '').trim();
           const pubTitle = (pubRec.title || '').trim();
-          const startFormatted = new Date(pubRec.starttime).toLocaleTimeString('en-US', {
-            hour: 'numeric',
-            minute: '2-digit',
-          });
           const eventUrl = extractSocrataUrl(pubRec.link) || '';
           const regUrl = extractSocrataUrl(pubRec.registration_url) || '';
-          let parsedCoords: { lat: number; lng: number } | null = null;
-          if (typeof pubRec.coordinates === 'string') {
-            const parts = pubRec.coordinates.split(',');
-            if (parts.length === 2) {
-              const lat = parseFloat(parts[0].trim());
-              const lng = parseFloat(parts[1].trim());
-              if (!isNaN(lat) && !isNaN(lng) && lat !== 0) {
-                parsedCoords = { lat, lng };
-              }
-            }
-          }
+          const parsedCoords = parseCoordinatePair(pubRec.coordinates);
           const list = allPublicByDate.get(pubDate) || [];
           list.push({
             title: pubTitle,
@@ -719,30 +662,8 @@ export async function fetchNYCParksPermittedEvents(
           : parkBaseName
           ? `${parkBaseName}, ${borough}, NY`
           : `${borough}, NY`;
-      const startDate = record.start_date_time ? record.start_date_time.split('T')[0] : todayStr;
-      let timeStr = '';
-      let durationMins: number | undefined = undefined;
-      if (record.start_date_time) {
-        const startMs = new Date(record.start_date_time).getTime();
-        const startTimeFormatted = new Date(record.start_date_time).toLocaleTimeString('en-US', {
-          hour: 'numeric',
-          minute: '2-digit',
-        });
-        if (record.end_date_time) {
-          const endMs = new Date(record.end_date_time).getTime();
-          const endTimeFormatted = new Date(record.end_date_time).toLocaleTimeString('en-US', {
-            hour: 'numeric',
-            minute: '2-digit',
-          });
-          timeStr = `${startTimeFormatted} – ${endTimeFormatted}`;
-          const diffMins = Math.round((endMs - startMs) / 60000);
-          if (diffMins > 0 && diffMins <= 12 * 60) {
-            durationMins = diffMins;
-          }
-        } else {
-          timeStr = startTimeFormatted;
-        }
-      }
+      const { startDate, timeString: timeStr, durationMinutes: durationMins } =
+        parseEventTimeRange(record.start_date_time, record.end_date_time, todayStr);
 
       const formattedTitle =
         parkBaseName && !eventName.toLowerCase().includes(parkBaseName.toLowerCase())

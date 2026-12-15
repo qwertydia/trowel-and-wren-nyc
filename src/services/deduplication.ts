@@ -80,6 +80,27 @@ export function areSameParksSession(
 }
 
 /**
+ * Normalizes event fields into a deduplication content key.
+ */
+export function createEventContentKey(event: {
+  title?: string;
+  nextDate?: string;
+  timeString?: string;
+  venueName?: string;
+  address?: string;
+}): string {
+  return [
+    event.title,
+    event.nextDate,
+    event.timeString,
+    event.venueName,
+    event.address,
+  ]
+    .map((part) => (part || '').toLowerCase().replace(/\s+/g, ' ').trim())
+    .join('|');
+}
+
+/**
  * Deduplicate NYC Parks Permitted Events (tvpp-9vvx) against richer 14-day Public Events (w3wp-dpdi)
  * and within the permitted events list itself.
  */
@@ -104,15 +125,7 @@ export function deduplicatePermittedAgainstPublic(
       continue;
     }
 
-    const contentKey = [
-      permit.title,
-      permit.nextDate,
-      permit.timeString,
-      permit.venueName,
-      permit.address,
-    ]
-      .map((part) => (part || '').toLowerCase().replace(/\s+/g, ' ').trim())
-      .join('|');
+    const contentKey = createEventContentKey(permit);
 
     if (seenContentKeys.has(contentKey)) {
       continue;

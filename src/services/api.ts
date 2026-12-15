@@ -22,6 +22,10 @@ import {
   classifyParkLocationType,
 } from './geocoding.ts';
 import { areSameParksSession, deduplicatePermittedAgainstPublic } from './deduplication.ts';
+import { KNOWN_PARKS } from '../data/knownParks.ts';
+import { KNOWN_GARDENS } from '../data/knownGardens.ts';
+
+export { KNOWN_PARKS, KNOWN_GARDENS };
 
 export const INITIAL_DATA_SOURCES: Record<string, DataSourceMetadata> = {
   'greenthumb-opendata': {
@@ -102,40 +106,6 @@ export function resolveParksEventSpecificUrl(
     return `https://www.nycgovparks.org/events/${startDate.replace(/-/g, '/')}`;
   }
 
-  const KNOWN_PARKS: Record<string, string> = {
-    'central park': 'central-park',
-    'prospect park': 'prospect-park',
-    'van cortlandt': 'van-cortlandt-park',
-    'pelham bay': 'pelham-bay-park',
-    'flushing meadows': 'flushing-meadows-corona-park',
-    'riverside park': 'riverside-park',
-    'inwood hill': 'inwood-hill-park',
-    'forest park': 'forest-park',
-    'highbridge': 'highbridge-park',
-    'fort tryon': 'fort-tryon-park',
-    'carl schurz': 'carl-schurz-park',
-    'washington square': 'washington-square-park',
-    'astoria park': 'astoria-park',
-    'mccarren park': 'mccarren-park',
-    'wave hill': 'wave-hill',
-    'snug harbor': 'snug-harbor-cultural-center-and-botanical-garden',
-    'alyssa park': 'alyssa-park',
-    'alyssa': 'alyssa-park',
-    'harris park': 'harris-park',
-    "st. mary's": 'st-marys-park',
-    'st marys': 'st-marys-park',
-    'crotona park': 'crotona-park',
-    'soundview park': 'soundview-park',
-    'marine park': 'marine-park',
-    'cunningham park': 'cunningham-park',
-    'alley pond': 'alley-pond-park',
-    'kissena park': 'kissena-park',
-    'silver lake park': 'silver-lake-park',
-    'clove lakes park': 'clove-lakes-park',
-    'morningside park': 'morningside-park',
-    'bryant park': 'bryant-park',
-  };
-
   for (const [key, slug] of Object.entries(KNOWN_PARKS)) {
     if (normLocation.includes(key) || normName.includes(key)) {
       return `https://www.nycgovparks.org/parks/${slug}/events`;
@@ -162,57 +132,6 @@ export function resolveGardenVolunteerLinks(gardenName: string, parksId: string)
 } {
   const normName = (gardenName || '').toLowerCase().trim();
   const normId = (parksId || '').toLowerCase().trim();
-
-  const KNOWN_GARDENS: Record<string, { volunteerUrl: string; websiteUrl: string }> = {
-    mgt004: {
-      volunteerUrl: 'https://albertsgarden.org',
-      websiteUrl: 'https://albertsgarden.org',
-    },
-    albert: {
-      volunteerUrl: 'https://albertsgarden.org',
-      websiteUrl: 'https://albertsgarden.org',
-    },
-    mgt001: {
-      volunteerUrl: 'https://www.6bcgarden.org/',
-      websiteUrl: 'https://www.6bcgarden.org/',
-    },
-    '6bc': {
-      volunteerUrl: 'https://www.6bcgarden.org/',
-      websiteUrl: 'https://www.6bcgarden.org/',
-    },
-    mgt005: {
-      volunteerUrl: 'https://www.allpeoplesgarden.org',
-      websiteUrl: 'https://www.allpeoplesgarden.org',
-    },
-    'all people': {
-      volunteerUrl: 'https://www.allpeoplesgarden.org',
-      websiteUrl: 'https://www.allpeoplesgarden.org',
-    },
-    'liz christy': {
-      volunteerUrl: 'https://www.lizchristygarden.us/volunteer',
-      websiteUrl: 'https://www.lizchristygarden.us',
-    },
-    campos: {
-      volunteerUrl: 'https://www.camposcommunitygarden.org',
-      websiteUrl: 'https://www.camposcommunitygarden.org',
-    },
-    'la plaza cultural': {
-      volunteerUrl: 'https://laplazacultural.com',
-      websiteUrl: 'https://laplazacultural.com',
-    },
-    'el sol brillante': {
-      volunteerUrl: 'https://elsolbrillante.org',
-      websiteUrl: 'https://elsolbrillante.org',
-    },
-    '6th & b': {
-      volunteerUrl: 'https://www.6bgarden.org/',
-      websiteUrl: 'https://www.6bgarden.org/',
-    },
-    'east new york farms': {
-      volunteerUrl: 'https://www.eastnewyorkfarms.org',
-      websiteUrl: 'https://www.eastnewyorkfarms.org',
-    },
-  };
 
   if (normId && KNOWN_GARDENS[normId]) {
     const match = KNOWN_GARDENS[normId];

@@ -5,35 +5,9 @@
 
 import type { Borough, LocationType, ActivityType } from '../types/natureEvents.ts';
 import { TRANSIT_HUBS } from '../data/transitHubs.ts';
+import { KNOWN_PARK_COORDS } from '../data/knownParks.ts';
 
-export const KNOWN_PARK_COORDS: Record<string, { lat: number; lng: number }> = {
-  'central park': { lat: 40.7829, lng: -73.9654 },
-  'prospect park': { lat: 40.6602, lng: -73.969 },
-  'van cortlandt park': { lat: 40.8972, lng: -73.8861 },
-  'pelham bay park': { lat: 40.8673, lng: -73.8065 },
-  'flushing meadows corona park': { lat: 40.74, lng: -73.8407 },
-  'forest park': { lat: 40.7016, lng: -73.8543 },
-  'alley pond park': { lat: 40.7453, lng: -73.743 },
-  'kissena park': { lat: 40.7484, lng: -73.8066 },
-  'astoria park': { lat: 40.7785, lng: -73.923 },
-  'highland park': { lat: 40.6869, lng: -73.8878 },
-  'crotona park': { lat: 40.8396, lng: -73.8955 },
-  'silver lake park': { lat: 40.6256, lng: -74.0933 },
-  'clove lakes park': { lat: 40.6186, lng: -74.1112 },
-  'inwood hill park': { lat: 40.8712, lng: -73.9255 },
-  'washington square park': { lat: 40.7308, lng: -73.9973 },
-  'riverside park': { lat: 40.8012, lng: -73.9721 },
-  'marine park': { lat: 40.6061, lng: -73.9327 },
-  'cunningham park': { lat: 40.7366, lng: -73.7689 },
-  'mill pond park': { lat: 40.8226, lng: -73.9296 },
-  'queensbridge park': { lat: 40.7565, lng: -73.949 },
-  "hunter's point south park": { lat: 40.7421, lng: -73.9612 },
-  'jackie robinson park': { lat: 40.8242, lng: -73.9422 },
-  'fort tryon park': { lat: 40.8626, lng: -73.9313 },
-  'soundview park': { lat: 40.8186, lng: -73.8706 },
-  'bryant park': { lat: 40.7536, lng: -73.9832 },
-  'mccarren park': { lat: 40.7204, lng: -73.9514 },
-};
+export { KNOWN_PARK_COORDS };
 
 export function parseBoroughCode(code: string): Borough {
   const norm = (code || '').toUpperCase().trim();

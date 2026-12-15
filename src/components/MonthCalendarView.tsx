@@ -125,38 +125,37 @@ export const MonthCalendarView: React.FC<MonthCalendarViewProps> = ({
     });
   }, [selectedDateStr]);
 
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth();
+  const nextMonthDate = useMemo(
+    () => new Date(currentYear, currentMonth + 1, 1, 12, 0, 0),
+    [currentYear, currentMonth]
+  );
+  const maxYear = nextMonthDate.getFullYear();
+  const maxMonth = nextMonthDate.getMonth();
+
+  const isViewingCurrentMonth = viewYear === currentYear && viewMonth === currentMonth;
+  const isViewingMaxMonth = viewYear === maxYear && viewMonth === maxMonth;
+
   const handlePrevMonth = () => {
-    if (viewMonth === 0) {
-      setViewYear((y) => y - 1);
-      setViewMonth(11);
-      setSelectedDateStr(formatLocalISODate(new Date(viewYear - 1, 11, 1, 12, 0, 0)));
-    } else {
-      const nextM = viewMonth - 1;
-      setViewMonth(nextM);
-      setSelectedDateStr(formatLocalISODate(new Date(viewYear, nextM, 1, 12, 0, 0)));
-    }
-  };
-
-  const handleNextMonth = () => {
-    if (viewMonth === 11) {
-      setViewYear((y) => y + 1);
-      setViewMonth(0);
-      setSelectedDateStr(formatLocalISODate(new Date(viewYear + 1, 0, 1, 12, 0, 0)));
-    } else {
-      const nextM = viewMonth + 1;
-      setViewMonth(nextM);
-      setSelectedDateStr(formatLocalISODate(new Date(viewYear, nextM, 1, 12, 0, 0)));
-    }
-  };
-
-  const handleGoToday = () => {
-    setViewYear(now.getFullYear());
-    setViewMonth(now.getMonth());
+    if (isViewingCurrentMonth) return;
+    setViewYear(currentYear);
+    setViewMonth(currentMonth);
     setSelectedDateStr(todayStr);
   };
 
-  const isViewingCurrentMonth =
-    viewYear === now.getFullYear() && viewMonth === now.getMonth();
+  const handleNextMonth = () => {
+    if (isViewingMaxMonth) return;
+    setViewYear(maxYear);
+    setViewMonth(maxMonth);
+    setSelectedDateStr(formatLocalISODate(new Date(maxYear, maxMonth, 1, 12, 0, 0)));
+  };
+
+  const handleGoToday = () => {
+    setViewYear(currentYear);
+    setViewMonth(currentMonth);
+    setSelectedDateStr(todayStr);
+  };
 
   return (
     <div className="space-y-6">
@@ -178,9 +177,10 @@ export const MonthCalendarView: React.FC<MonthCalendarViewProps> = ({
             <button
               type="button"
               onClick={handlePrevMonth}
-              className="p-2 text-stone-700 bg-white hover:bg-stone-100 border border-stone-200 rounded-md transition-colors cursor-pointer"
+              disabled={isViewingCurrentMonth}
+              className="p-2 text-stone-700 bg-white hover:bg-stone-100 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed border border-stone-200 rounded-md transition-colors cursor-pointer"
               aria-label="Previous month"
-              title="Previous month"
+              title={isViewingCurrentMonth ? 'Showing current month' : 'Back to current month'}
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -189,7 +189,7 @@ export const MonthCalendarView: React.FC<MonthCalendarViewProps> = ({
               type="button"
               onClick={handleGoToday}
               disabled={isViewingCurrentMonth && selectedDateStr === todayStr}
-              className="px-3 py-1.5 text-xs font-semibold text-stone-800 bg-white hover:bg-stone-100 disabled:opacity-50 border border-stone-200 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-3 py-1.5 text-xs font-semibold text-stone-800 bg-white hover:bg-stone-100 disabled:opacity-50 disabled:hover:bg-white disabled:cursor-not-allowed border border-stone-200 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Today
             </button>
@@ -197,9 +197,10 @@ export const MonthCalendarView: React.FC<MonthCalendarViewProps> = ({
             <button
               type="button"
               onClick={handleNextMonth}
-              className="p-2 text-stone-700 bg-white hover:bg-stone-100 border border-stone-200 rounded-md transition-colors cursor-pointer"
+              disabled={isViewingMaxMonth}
+              className="p-2 text-stone-700 bg-white hover:bg-stone-100 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed border border-stone-200 rounded-md transition-colors cursor-pointer"
               aria-label="Next month"
-              title="Next month"
+              title={isViewingMaxMonth ? 'Events are shown up to next month' : 'View next month'}
             >
               <ChevronRight className="w-4 h-4" />
             </button>

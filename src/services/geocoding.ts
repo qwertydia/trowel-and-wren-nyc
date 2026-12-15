@@ -215,11 +215,21 @@ export function classifyParkActivityType(title: string, categories: string = '')
     return 'Tree Care & Forestry';
   }
   if (
-    cats.includes('waterfront') ||
     lowerTitle.includes('wetland') ||
     lowerTitle.includes('reservoir') ||
     lowerTitle.includes('shoreline') ||
-    lowerTitle.includes('oyster')
+    lowerTitle.includes('oyster') ||
+    lowerTitle.includes('marsh') ||
+    lowerTitle.includes('coastal') ||
+    (cats.includes('waterfront') &&
+      (cats.includes('restoration') ||
+        lowerTitle.includes('restoration') ||
+        cats.includes('volunteer') ||
+        lowerTitle.includes('cleanup') ||
+        lowerTitle.includes('clean up') ||
+        lowerTitle.includes('kayak') ||
+        lowerTitle.includes('canoe') ||
+        lowerTitle.includes('ecology')))
   ) {
     return 'Coastal & Wetland Restoration';
   }
@@ -239,6 +249,16 @@ export function classifyParkActivityType(title: string, categories: string = '')
     lowerTitle.includes('puppet')
   ) {
     return 'Family & Youth Nature';
+  }
+  if (
+    cats.includes('bird') ||
+    lowerTitle.includes('birding') ||
+    lowerTitle.includes('bird walk') ||
+    lowerTitle.includes('eagle watch') ||
+    lowerTitle.includes('hike') ||
+    lowerTitle.includes('nature walk')
+  ) {
+    return 'Nature Walks & Birding';
   }
   if (
     cats.includes('workshop') ||

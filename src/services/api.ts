@@ -394,7 +394,7 @@ export async function fetchNYCParksPublicEvents(options: DynamicPullOptions = {}
   thirtyDaysLater.setDate(thirtyDaysLater.getDate() + 30);
   const thirtyDaysISOEnd = `${formatLocalISODate(thirtyDaysLater)}T23:59:59.000`;
 
-  const soqlParksWhere = `starttime >= '${todayISOStart}' AND starttime <= '${thirtyDaysISOEnd}' AND NOT lower(title) like 'canceled%' AND (lower(categories) like '%nature%' OR lower(categories) like '%garden%' OR lower(categories) like '%volunteer%' OR lower(categories) like '%bird%' OR lower(categories) like '%urban park rangers%' OR lower(categories) like '%waterfront%' OR lower(title) like '%tree%')`;
+  const soqlParksWhere = `starttime >= '${todayISOStart}' AND starttime <= '${thirtyDaysISOEnd}' AND NOT lower(title) like 'canceled%' AND NOT lower(title) like '%museum exhibit%' AND NOT lower(title) like '%gallery exhibit%' AND (lower(categories) like '%nature%' OR lower(categories) like '%garden%' OR lower(categories) like '%volunteer%' OR lower(categories) like '%bird%' OR lower(categories) like '%urban park rangers%' OR lower(categories) like '%waterfront%' OR lower(title) like '%tree%')`;
   const urlPublic14Days = `https://data.cityofnewyork.us/resource/w3wp-dpdi.json?$where=${encodeURIComponent(
     soqlParksWhere
   )}&$order=starttime%20ASC&$limit=${limit}&$offset=${offset}`;
@@ -413,6 +413,22 @@ export async function fetchNYCParksPublicEvents(options: DynamicPullOptions = {}
   if (Array.isArray(records)) {
     records.forEach((record: any, idx: number) => {
       const title = (record.title || 'NYC Parks Community Event').trim();
+      const lowerTitle = title.toLowerCase();
+      const rawCats = (record.categories || '').toLowerCase();
+
+      // Filter out historic and indoor art/museum exhibitions that do not involve volunteer stewardship
+      if (
+        (lowerTitle.includes('museum exhibit') ||
+          lowerTitle.includes('gallery exhibit') ||
+          lowerTitle.startsWith('ongoing museum') ||
+          lowerTitle.startsWith('ongoing outdoor museum')) &&
+        !lowerTitle.includes('volunteer') &&
+        !lowerTitle.includes('steward') &&
+        !rawCats.includes('volunteer')
+      ) {
+        return;
+      }
+
       const rawParkName = (record.parknames || '').trim();
       const rawLocation = (record.location || '').trim();
       const parkId = (record.parkids || '').trim();

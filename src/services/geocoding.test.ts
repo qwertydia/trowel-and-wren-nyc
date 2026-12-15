@@ -42,6 +42,9 @@ test('classifyParkActivityType categorizes correctly', () => {
   assert.strictEqual(classifyParkActivityType('Weekend Volunteer Clean-up', 'volunteer'), 'Volunteer Stewardship');
   assert.strictEqual(classifyParkActivityType('Tree pruning and mulch', 'forestry'), 'Tree Care & Forestry');
   assert.strictEqual(classifyParkActivityType('Bird watching walk', 'nature'), 'Nature Walks & Birding');
+  assert.strictEqual(classifyParkActivityType('Salt Marsh & Oyster Reef Survey', 'Waterfront | Nature'), 'Coastal & Wetland Restoration');
+  assert.strictEqual(classifyParkActivityType('Estuary Ecology Kayak Paddle', 'Waterfront'), 'Coastal & Wetland Restoration');
+  assert.notStrictEqual(classifyParkActivityType('Historic Harbor Tour', 'History | Tours | Waterfront'), 'Coastal & Wetland Restoration');
 });
 
 test('inferBoroughFromCoords estimates borough correctly', () => {

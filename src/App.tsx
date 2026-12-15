@@ -76,6 +76,7 @@ function loadSavedFilters(): FilterState {
       'nycparks-opendata',
       'nycparks-permits-opendata',
       'harlem-grown',
+      'van-cortlandt-alliance',
     ]);
     const dataSourceFilter =
       typeof parsed.dataSourceFilter === 'string' &&

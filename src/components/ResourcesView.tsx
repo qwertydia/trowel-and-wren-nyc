@@ -91,6 +91,15 @@ const DATA_FEED_RESOURCES: ResourceItem[] = [
     secondaryLabel: 'JSON Feed',
     categoryLabel: 'Live API Feed',
   },
+  {
+    name: 'Van Cortlandt Park Alliance Calendar API Feed',
+    description:
+      'Live forest restoration, trail stewardship, urban farming, and nature walk calendar pulled directly from the Van Cortlandt Park Alliance events API.',
+    url: 'https://vancortlandt.org/calendar-of-events/',
+    secondaryUrl: 'https://vancortlandt.org/wp-json/tribe/events/v1/events',
+    secondaryLabel: 'JSON Feed',
+    categoryLabel: 'Live API Feed',
+  },
 ];
 
 const MUNICIPAL_PORTAL_RESOURCES: ResourceItem[] = [
@@ -180,14 +189,9 @@ const BOROUGH_ORGANIZATION_GROUPS: BoroughOrgGroup[] = [
   },
   {
     borough: 'Bronx',
-    subtitle: 'Forest restoration, trail stewardship & botanical collections',
+    subtitle: 'Botanical collections, native forest programs & horticulture volunteering',
     icon: <MapPin className="w-4 h-4 text-emerald-800" />,
     organizations: [
-      {
-        name: 'Friends of Van Cortlandt Park',
-        description: 'Forest restoration, trail stewardship, urban farming, and ecology education in the Bronx.',
-        url: 'https://vancortlandt.org/volunteer/',
-      },
       {
         name: 'New York Botanical Garden',
         description: 'Botanical collections, horticulture volunteering, native forest programs, and seasonal classes in the Bronx.',

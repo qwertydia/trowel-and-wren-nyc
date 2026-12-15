@@ -9,6 +9,7 @@ import {
   fetchNYCParksPublicEvents,
   fetchNYCParksPermittedEvents,
   fetchHarlemGrownEvents,
+  fetchVanCortlandtEvents,
   deduplicatePermittedAgainstPublic,
   formatDateToFriendly,
 } from './src/services/dataSourceManager.ts';
@@ -62,7 +63,8 @@ function sanitizeSourceId(raw: unknown): string | undefined {
   return raw === 'greenthumb-opendata' ||
     raw === 'nycparks-opendata' ||
     raw === 'nycparks-permits-opendata' ||
-    raw === 'harlem-grown'
+    raw === 'harlem-grown' ||
+    raw === 'van-cortlandt-alliance'
     ? raw
     : undefined;
 }
@@ -174,12 +176,14 @@ async function runBackendPipeline(options?: {
     const pullPublicParks = !targetSourceId || targetSourceId === 'nycparks-opendata';
     const pullPermittedParks = !targetSourceId || targetSourceId === 'nycparks-permits-opendata';
     const pullHarlemGrown = !targetSourceId || targetSourceId === 'harlem-grown';
+    const pullVanCortlandt = !targetSourceId || targetSourceId === 'van-cortlandt-alliance';
 
-    // Pull GreenThumb, Public 14-day Events, and Harlem Grown in parallel first
-    const [gtResult, publicParksResult, harlemGrownResult] = await Promise.allSettled([
+    // Pull GreenThumb, Public 14-day Events, Harlem Grown, and Van Cortlandt in parallel first
+    const [gtResult, publicParksResult, harlemGrownResult, vanCortlandtResult] = await Promise.allSettled([
       pullGreenThumb ? fetchGreenThumbGardens({ batchSize }) : Promise.resolve(null),
       pullPublicParks ? fetchNYCParksPublicEvents({ batchSize }) : Promise.resolve(null),
       pullHarlemGrown ? fetchHarlemGrownEvents() : Promise.resolve(null),
+      pullVanCortlandt ? fetchVanCortlandtEvents({ batchSize }) : Promise.resolve(null),
     ]);
 
     if (pullGreenThumb) {
@@ -307,14 +311,59 @@ async function runBackendPipeline(options?: {
       }
     }
 
+    if (pullVanCortlandt) {
+      const baseMeta = updatedSources['van-cortlandt-alliance'];
+      if (vanCortlandtResult.status === 'fulfilled' && vanCortlandtResult.value) {
+        const dedupedVcpa = deduplicatePermittedAgainstPublic(
+          currentPublicEvents,
+          vanCortlandtResult.value.events
+        );
+        nextEvents = [
+          ...nextEvents.filter((e) => e.dataSourceId !== 'van-cortlandt-alliance'),
+          ...dedupedVcpa,
+        ];
+        updatedSources['van-cortlandt-alliance'] = {
+          ...baseMeta,
+          status: 'synced',
+          lastPulledAt: nowFriendly,
+          recordCount: dedupedVcpa.length,
+          statusMessage: `Shared server cache: ${dedupedVcpa.length} Van Cortlandt events (deduplicated against Parks feed)`,
+          sourceLastUpdated: vanCortlandtResult.value.lastModifiedHeader
+            ? formatDateToFriendly(vanCortlandtResult.value.lastModifiedHeader)
+            : baseMeta.sourceLastUpdated,
+        };
+      } else if (vanCortlandtResult.status === 'rejected') {
+        updatedSources['van-cortlandt-alliance'] = {
+          ...baseMeta,
+          status: 'error',
+          statusMessage: vanCortlandtResult.reason?.message || 'Failed to sync Van Cortlandt Park Alliance events',
+        };
+      }
+    } else if (pullPublicParks) {
+      const existingVcpa = nextEvents.filter((e) => e.dataSourceId === 'van-cortlandt-alliance');
+      if (existingVcpa.length > 0) {
+        const dedupedVcpa = deduplicatePermittedAgainstPublic(currentPublicEvents, existingVcpa);
+        nextEvents = [
+          ...nextEvents.filter((e) => e.dataSourceId !== 'van-cortlandt-alliance'),
+          ...dedupedVcpa,
+        ];
+        updatedSources['van-cortlandt-alliance'] = {
+          ...updatedSources['van-cortlandt-alliance'],
+          recordCount: dedupedVcpa.length,
+        };
+      }
+    }
+
     const gtFailed = pullGreenThumb && gtResult.status === 'rejected';
     const publicFailed = pullPublicParks && publicParksResult.status === 'rejected';
     const hgFailed = pullHarlemGrown && harlemGrownResult.status === 'rejected';
+    const vcpaFailed = pullVanCortlandt && vanCortlandtResult.status === 'rejected';
     if (
       (pullGreenThumb ? gtFailed : true) &&
       (pullPublicParks ? publicFailed : true) &&
       (pullPermittedParks ? permitsFailed : true) &&
-      (pullHarlemGrown ? hgFailed : true)
+      (pullHarlemGrown ? hgFailed : true) &&
+      (pullVanCortlandt ? vcpaFailed : true)
     ) {
       if (memoryCache.events.length === 0) {
         throw new Error('Failed to pull live data from NYC OpenData and nonprofit endpoints.');

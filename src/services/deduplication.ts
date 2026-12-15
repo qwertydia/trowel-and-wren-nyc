@@ -21,6 +21,13 @@ const MATCH_STOP_WORDS = new Set([
   'rangers',
   'urban',
   'nature',
+  'cortlandt',
+  'bronx',
+  'manhattan',
+  'brooklyn',
+  'queens',
+  'staten',
+  'island',
 ]);
 
 export function extractTopicStems(title: string): string[] {

@@ -698,6 +698,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   <option value="nycparks-opendata">NYC Parks Public Events (14-Day)</option>
                   <option value="nycparks-permits-opendata">NYC Parks Permitted Events (30-Day)</option>
                   <option value="harlem-grown">Harlem Grown (Urban Farms)</option>
+                  <option value="van-cortlandt-alliance">Van Cortlandt Park Alliance</option>
                 </select>
                 {filters.dataSourceFilter === 'greenthumb-opendata' && !isGreenThumbSeason() && (
                   <p className="mt-1.5 text-[11px] text-amber-800 bg-amber-50 border border-amber-200/80 rounded px-2 py-1 leading-snug">
@@ -726,6 +727,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               'nycparks-opendata': 'NYC Parks Public Events',
               'nycparks-permits-opendata': 'NYC Parks Permitted Events',
               'harlem-grown': 'Harlem Grown',
+              'van-cortlandt-alliance': 'Van Cortlandt Park Alliance',
             };
 
             const summaries: string[] = [];

@@ -1,0 +1,81 @@
+import type { TransitHub } from '../types/natureEvents.ts';
+
+export const TRANSIT_HUBS: TransitHub[] = [
+  {
+    id: 'union_sq',
+    name: 'Union Square (14th St)',
+    borough: 'Manhattan',
+    lines: ['4', '5', '6', 'L', 'N', 'Q', 'R', 'W'],
+    coordinates: { lat: 40.7359, lng: -73.9911 },
+  },
+  {
+    id: 'grand_central',
+    name: 'Grand Central (42nd St)',
+    borough: 'Manhattan',
+    lines: ['4', '5', '6', '7', 'S', 'MNR'],
+    coordinates: { lat: 40.7527, lng: -73.9772 },
+  },
+  {
+    id: 'times_sq',
+    name: 'Times Square / Herald Sq',
+    borough: 'Manhattan',
+    lines: ['1', '2', '3', '7', 'A', 'C', 'E', 'N', 'Q', 'R', 'W'],
+    coordinates: { lat: 40.7580, lng: -73.9855 },
+  },
+  {
+    id: 'atlantic_term',
+    name: 'Atlantic Terminal / Downtown Brooklyn',
+    borough: 'Brooklyn',
+    lines: ['2', '3', '4', '5', 'B', 'D', 'N', 'Q', 'R', 'LIRR'],
+    coordinates: { lat: 40.6845, lng: -73.9780 },
+  },
+  {
+    id: 'fulton_st',
+    name: 'Fulton St / Lower Manhattan',
+    borough: 'Manhattan',
+    lines: ['2', '3', '4', '5', 'A', 'C', 'J', 'Z', 'PATH'],
+    coordinates: { lat: 40.7100, lng: -74.0090 },
+  },
+  {
+    id: 'williamsburg',
+    name: 'Williamsburg (Bedford / Lorimer)',
+    borough: 'Brooklyn',
+    lines: ['L', 'G'],
+    coordinates: { lat: 40.7180, lng: -73.9570 },
+  },
+  {
+    id: 'lic_court_sq',
+    name: 'Long Island City (Court Sq)',
+    borough: 'Queens',
+    lines: ['7', 'E', 'F', 'G'],
+    coordinates: { lat: 40.7470, lng: -73.9450 },
+  },
+  {
+    id: 'jackson_heights',
+    name: 'Jackson Heights (74th St / Roosevelt)',
+    borough: 'Queens',
+    lines: ['7', 'E', 'F', 'M', 'R'],
+    coordinates: { lat: 40.7468, lng: -73.8913 },
+  },
+  {
+    id: 'harlem_125',
+    name: 'Harlem (125th St)',
+    borough: 'Manhattan',
+    lines: ['2', '3', '4', '5', '6', 'A', 'B', 'C', 'D', 'MNR'],
+    coordinates: { lat: 40.8080, lng: -73.9480 },
+  },
+  {
+    id: 'bronx_concourse',
+    name: 'South Bronx (149th - Grand Concourse)',
+    borough: 'Bronx',
+    lines: ['2', '4', '5'],
+    coordinates: { lat: 40.8183, lng: -73.9272 },
+  },
+  {
+    id: 'st_george',
+    name: 'St. George Ferry Terminal',
+    borough: 'Staten Island',
+    lines: ['Ferry', 'SIR'],
+    coordinates: { lat: 40.6437, lng: -74.0736 },
+  },
+];

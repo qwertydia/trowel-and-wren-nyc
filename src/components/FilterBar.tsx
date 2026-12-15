@@ -1,0 +1,734 @@
+import React, { useState } from 'react';
+import {
+  Search,
+  Filter,
+  X,
+  ChevronDown,
+  ChevronUp,
+  RotateCcw,
+  Building2,
+  Calendar,
+  Layers,
+  Sparkles,
+  HeartHandshake,
+  Database,
+  Clock,
+} from 'lucide-react';
+import {
+  Borough,
+  ActivityType,
+  LocationType,
+  RecurrenceType,
+  RegistrationType,
+  FilterState,
+  DayOfWeek,
+} from '../types/natureEvents';
+import {
+  ALL_DAYS_OF_WEEK,
+  DAY_OF_WEEK_SHORT,
+  formatHourDisplay,
+  isGreenThumbSeason,
+} from '../utils/eventTimeFilters';
+
+interface FilterBarProps {
+  filters: FilterState;
+  onFilterChange: (filters: FilterState) => void;
+  onResetFilters: () => void;
+  availableOrgs: string[];
+  totalResultsCount: number;
+  currentHubName?: string;
+}
+
+const ACTIVITY_TYPES: ActivityType[] = [
+  'Volunteer Stewardship',
+  'Tree Care & Forestry',
+  'Nature Walks & Birding',
+  'Workshops & Education',
+  'Coastal & Wetland Restoration',
+  'Garden Open Hours & Harvest',
+  'Family & Youth Nature',
+];
+
+const LOCATION_TYPES: LocationType[] = [
+  'Public Park',
+  'Community Garden',
+  'Botanical Garden',
+  'Urban Farm',
+  'Rooftop Farm',
+  'Hydroponic or Aquaponic Farm',
+  'Wildlife Sanctuary & Nature Center',
+];
+
+const RECURRENCES: (RecurrenceType | 'All')[] = [
+  'All',
+  'Weekly',
+  'Bi-weekly',
+  'Monthly',
+  'One-time',
+  'Seasonal Ongoing',
+];
+
+const REGISTRATION_TYPES: RegistrationType[] = [
+  'Drop-in (No RSVP)',
+  'Free RSVP Required',
+  'Volunteer Waiver Required',
+  'Paid / Ticketed',
+];
+
+export const FilterBar: React.FC<FilterBarProps> = ({
+  filters,
+  onFilterChange,
+  onResetFilters,
+  availableOrgs,
+  totalResultsCount,
+  currentHubName = 'Union Square',
+}) => {
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  // Check if Day of Week filter is active (not all days)
+  const isDayFilterActive =
+    filters.daysOfWeek &&
+    filters.daysOfWeek.length > 0 &&
+    filters.daysOfWeek.length < 7;
+
+  // Check if Hours of Day filter is active
+  const isHourFilterActive =
+    !filters.allHours &&
+    (filters.startHour > 0 || filters.endHour < 24);
+
+  // Count active non-default filters
+  const activeFiltersCount =
+    filters.activityTypes.length +
+    filters.locationTypes.length +
+    (filters.recurrence !== 'All' ? 1 : 0) +
+    filters.registrationTypes.length +
+    (filters.selectedOrg ? 1 : 0) +
+    (filters.nonprofitOnly ? 1 : 0) +
+    (filters.dataSourceFilter && filters.dataSourceFilter !== 'all' ? 1 : 0) +
+    (filters.maxTransitMinutes > 0 ? 1 : 0) +
+    (isDayFilterActive ? 1 : 0) +
+    (isHourFilterActive ? 1 : 0) +
+    (filters.searchQuery.trim().length > 0 ? 1 : 0);
+
+  const handleActivityToggle = (act: ActivityType) => {
+    const exists = filters.activityTypes.includes(act);
+    const updated = exists
+      ? filters.activityTypes.filter((a) => a !== act)
+      : [...filters.activityTypes, act];
+    onFilterChange({ ...filters, activityTypes: updated });
+  };
+
+  const handleLocationToggle = (loc: LocationType) => {
+    const exists = filters.locationTypes.includes(loc);
+    const updated = exists
+      ? filters.locationTypes.filter((l) => l !== loc)
+      : [...filters.locationTypes, loc];
+    onFilterChange({ ...filters, locationTypes: updated });
+  };
+
+  const handleRegistrationToggle = (reg: RegistrationType) => {
+    const exists = filters.registrationTypes.includes(reg);
+    const updated = exists
+      ? filters.registrationTypes.filter((r) => r !== reg)
+      : [...filters.registrationTypes, reg];
+    onFilterChange({ ...filters, registrationTypes: updated });
+  };
+
+  // Day of Week handlers
+  const handleToggleDay = (day: DayOfWeek) => {
+    const current = filters.daysOfWeek || [];
+    let updated: DayOfWeek[];
+    if (current.includes(day)) {
+      updated = current.filter((d) => d !== day);
+    } else {
+      updated = [...current, day];
+    }
+    onFilterChange({ ...filters, daysOfWeek: updated });
+  };
+
+  const handleSetAllDays = () => {
+    onFilterChange({ ...filters, daysOfWeek: [] });
+  };
+
+  const handleSetWeekendDays = () => {
+    onFilterChange({ ...filters, daysOfWeek: ['Saturday', 'Sunday'] });
+  };
+
+  const handleSetWeekdayDays = () => {
+    onFilterChange({
+      ...filters,
+      daysOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+    });
+  };
+
+  // Hours of Day handlers
+  const handleToggleAllHours = () => {
+    if (filters.allHours) {
+      // Switch from all hours to standard daytime
+      onFilterChange({
+        ...filters,
+        allHours: false,
+        startHour: 9,
+        endHour: 17,
+      });
+    } else {
+      // Revert to all hours
+      onFilterChange({
+        ...filters,
+        allHours: true,
+        startHour: 0,
+        endHour: 24,
+      });
+    }
+  };
+
+  const handleSetHourPreset = (start: number, end: number, all = false) => {
+    onFilterChange({
+      ...filters,
+      allHours: all,
+      startHour: start,
+      endHour: end,
+    });
+  };
+
+  const handleStartHourChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const val = parseInt(e.target.value, 10);
+    if (!isNaN(val)) {
+      const newStart = Math.max(0, Math.min(23, val));
+      const newEnd = Math.max(newStart + 1, filters.endHour);
+      onFilterChange({
+        ...filters,
+        allHours: false,
+        startHour: newStart,
+        endHour: newEnd,
+      });
+    }
+  };
+
+  const handleEndHourChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const val = parseInt(e.target.value, 10);
+    if (!isNaN(val)) {
+      const newEnd = Math.max(1, Math.min(24, val));
+      const newStart = Math.min(newEnd - 1, filters.startHour);
+      onFilterChange({
+        ...filters,
+        allHours: false,
+        startHour: newStart,
+        endHour: newEnd,
+      });
+    }
+  };
+
+  return (
+    <div className="bg-white border border-stone-200 rounded-lg p-4 sm:p-5 shadow-xs space-y-4">
+      {/* Top Search & Filter Toggle Row */}
+      <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+        {/* Search Input */}
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
+          <input
+            type="text"
+            placeholder="Search by garden name, park, activity, plant, or host..."
+            value={filters.searchQuery}
+            onChange={(e) =>
+              onFilterChange({ ...filters, searchQuery: e.target.value })
+            }
+            className="w-full bg-stone-50 border border-stone-300 rounded-md pl-9 pr-8 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:bg-white focus:ring-2 focus:ring-emerald-800 focus:outline-hidden"
+          />
+          {filters.searchQuery && (
+            <button
+              type="button"
+              onClick={() => onFilterChange({ ...filters, searchQuery: '' })}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600"
+              title="Clear search"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+
+        {/* Action button toggling advanced filters drawer */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsExpanded(!isExpanded)}
+            className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border transition-colors cursor-pointer ${
+              isExpanded || activeFiltersCount > 0
+                ? 'border-emerald-800 bg-emerald-50 text-emerald-900'
+                : 'border-stone-300 text-stone-700 hover:bg-stone-50'
+            }`}
+          >
+            <Filter className="w-3.5 h-3.5 text-emerald-800" />
+            <span>Filter Criteria</span>
+            {activeFiltersCount > 0 && (
+              <span className="w-4 h-4 bg-emerald-800 text-white rounded-full text-[10px] flex items-center justify-center font-bold">
+                {activeFiltersCount}
+              </span>
+            )}
+            {isExpanded ? (
+              <ChevronUp className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" />
+            )}
+          </button>
+
+          {activeFiltersCount > 0 && (
+            <button
+              type="button"
+              onClick={onResetFilters}
+              className="flex items-center gap-1 px-2.5 py-2 text-xs text-stone-500 hover:text-stone-900 transition-colors cursor-pointer"
+              title="Reset all filters"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Quick Toggles Row */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-1 sm:pb-0">
+        <p className="text-xs text-stone-500">
+          Filter by search, transit travel time, days, activity, or map.
+        </p>
+
+        {/* Quick Active Indicators / Toggles */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Quick Nonprofit Toggle Pill */}
+          <button
+            type="button"
+            onClick={() =>
+              onFilterChange({ ...filters, nonprofitOnly: !filters.nonprofitOnly })
+            }
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
+              filters.nonprofitOnly
+                ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
+                : 'bg-stone-100 text-stone-700 border-stone-200 hover:bg-stone-200'
+            }`}
+            title="Filter only registered 501(c)(3) nonprofit organizations and land trusts"
+          >
+            <HeartHandshake className="w-3.5 h-3.5" />
+            <span>Nonprofit Only</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Expanded Multi-Filter Panel */}
+      {isExpanded && (
+        <div className="pt-4 border-t border-stone-200 space-y-6">
+          {/* TOP SECTION: Days of Week & Hours of Day */}
+          <div className="bg-stone-50/80 border border-stone-200/90 rounded-lg p-4 space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* 1. Day of Week Filter */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <Calendar className="w-4 h-4 text-emerald-800" />
+                    <h4 className="text-xs uppercase tracking-wider font-semibold text-stone-800">
+                      Day of Week
+                    </h4>
+                  </div>
+                  <span className="text-[11px] text-stone-500 font-medium">
+                    {isDayFilterActive
+                      ? `${filters.daysOfWeek.length} day${filters.daysOfWeek.length > 1 ? 's' : ''}`
+                      : 'All days (default)'}
+                  </span>
+                </div>
+
+                {/* Preset Chips */}
+                <div className="flex items-center gap-1 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={handleSetAllDays}
+                    className={`px-2 py-0.5 text-[11px] font-medium rounded-xs transition-colors cursor-pointer ${
+                      !isDayFilterActive
+                        ? 'bg-emerald-800 text-white shadow-2xs font-semibold'
+                        : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
+                    }`}
+                  >
+                    All Days
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSetWeekendDays}
+                    className={`px-2 py-0.5 text-[11px] font-medium rounded-xs transition-colors cursor-pointer ${
+                      filters.daysOfWeek?.length === 2 &&
+                      filters.daysOfWeek.includes('Saturday') &&
+                      filters.daysOfWeek.includes('Sunday')
+                        ? 'bg-emerald-800 text-white shadow-2xs font-semibold'
+                        : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
+                    }`}
+                  >
+                    Weekends
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSetWeekdayDays}
+                    className={`px-2 py-0.5 text-[11px] font-medium rounded-xs transition-colors cursor-pointer ${
+                      filters.daysOfWeek?.length === 5 &&
+                      !filters.daysOfWeek.includes('Saturday') &&
+                      !filters.daysOfWeek.includes('Sunday')
+                        ? 'bg-emerald-800 text-white shadow-2xs font-semibold'
+                        : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
+                    }`}
+                  >
+                    Weekdays
+                  </button>
+                </div>
+
+                {/* 7-Day Toggle Buttons */}
+                <div className="grid grid-cols-7 gap-1 pt-1">
+                  {ALL_DAYS_OF_WEEK.map((day) => {
+                    const isStrictlyFiltered =
+                      isDayFilterActive && filters.daysOfWeek.includes(day);
+
+                    return (
+                      <button
+                        key={day}
+                        type="button"
+                        onClick={() => handleToggleDay(day)}
+                        title={day}
+                        className={`py-1.5 text-center text-xs font-semibold rounded-md border transition-all cursor-pointer ${
+                          isStrictlyFiltered
+                            ? 'bg-[#1B3C2C] text-white border-[#1B3C2C] shadow-2xs'
+                            : isDayFilterActive
+                            ? 'bg-white text-stone-400 border-stone-200 hover:bg-stone-100'
+                            : 'bg-white text-stone-800 border-stone-200 hover:border-emerald-700'
+                        }`}
+                      >
+                        {DAY_OF_WEEK_SHORT[day]}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[11px] text-stone-500">
+                  Select specific days or keep all active to match events on any schedule.
+                </p>
+              </div>
+
+              {/* 2. Hours of Day Filter (Input hours) */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <Clock className="w-4 h-4 text-emerald-800" />
+                    <h4 className="text-xs uppercase tracking-wider font-semibold text-stone-800">
+                      Activity Hours of Day
+                    </h4>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleToggleAllHours}
+                    className={`text-[11px] px-2 py-0.5 rounded-xs transition-colors cursor-pointer ${
+                      filters.allHours
+                        ? 'bg-emerald-100 text-emerald-900 font-semibold'
+                        : 'text-stone-500 hover:text-stone-900 underline'
+                    }`}
+                  >
+                    {filters.allHours ? 'All Hours' : 'Reset to All'}
+                  </button>
+                </div>
+
+                {/* Quick Preset Buttons */}
+                <div className="flex items-center gap-1 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => handleSetHourPreset(0, 24, true)}
+                    className={`px-2 py-0.5 text-[11px] font-medium rounded-xs transition-colors cursor-pointer ${
+                      filters.allHours
+                        ? 'bg-emerald-800 text-white shadow-2xs font-semibold'
+                        : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
+                    }`}
+                  >
+                    All Hours
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSetHourPreset(6, 12, false)}
+                    className={`px-2 py-0.5 text-[11px] font-medium rounded-xs transition-colors cursor-pointer ${
+                      !filters.allHours && filters.startHour === 6 && filters.endHour === 12
+                        ? 'bg-emerald-800 text-white shadow-2xs font-semibold'
+                        : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
+                    }`}
+                  >
+                    Morning (6am–12pm)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSetHourPreset(12, 17, false)}
+                    className={`px-2 py-0.5 text-[11px] font-medium rounded-xs transition-colors cursor-pointer ${
+                      !filters.allHours && filters.startHour === 12 && filters.endHour === 17
+                        ? 'bg-emerald-800 text-white shadow-2xs font-semibold'
+                        : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
+                    }`}
+                  >
+                    Afternoon (12pm–5pm)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSetHourPreset(17, 22, false)}
+                    className={`px-2 py-0.5 text-[11px] font-medium rounded-xs transition-colors cursor-pointer ${
+                      !filters.allHours && filters.startHour === 17 && filters.endHour === 22
+                        ? 'bg-emerald-800 text-white shadow-2xs font-semibold'
+                        : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
+                    }`}
+                  >
+                    Evening (5pm–10pm)
+                  </button>
+                </div>
+
+                {/* Direct User Input for Hours */}
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div>
+                    <label className="block text-[11px] font-medium text-stone-600 mb-1">
+                      Start Hour
+                    </label>
+                    <select
+                      value={filters.startHour}
+                      onChange={handleStartHourChange}
+                      className="w-full bg-white border border-stone-300 rounded-md px-2 py-1.5 text-xs text-stone-900 focus:ring-1 focus:ring-emerald-800 focus:outline-hidden"
+                    >
+                      {Array.from({ length: 24 }, (_, i) => (
+                        <option key={i} value={i}>
+                          {formatHourDisplay(i)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-stone-600 mb-1">
+                      End Hour
+                    </label>
+                    <select
+                      value={filters.endHour}
+                      onChange={handleEndHourChange}
+                      className="w-full bg-white border border-stone-300 rounded-md px-2 py-1.5 text-xs text-stone-900 focus:ring-1 focus:ring-emerald-800 focus:outline-hidden"
+                    >
+                      {Array.from({ length: 24 }, (_, i) => i + 1).map((h) => (
+                        <option key={h} value={h}>
+                          {formatHourDisplay(h)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Active Window Readout */}
+                <div className="text-[11px] text-stone-600 bg-white border border-stone-200 rounded px-2.5 py-1 flex items-center justify-between">
+                  <span>
+                    {filters.allHours ? (
+                      <span className="text-emerald-800 font-medium">Any hour of day</span>
+                    ) : (
+                      <span>
+                        Open between{' '}
+                        <strong className="text-stone-900">
+                          {formatHourDisplay(filters.startHour)}
+                        </strong>{' '}
+                        and{' '}
+                        <strong className="text-stone-900">
+                          {formatHourDisplay(filters.endHour)}
+                        </strong>
+                      </span>
+                    )}
+                  </span>
+                  {!filters.allHours && (
+                    <span className="text-[10px] text-stone-400 font-mono">
+                      {filters.endHour - filters.startHour} hr span
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* LOWER SECTION: Activity Types, Locations, Host Orgs, Registration, etc. */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 pt-1">
+            {/* 1. Activity Type */}
+            <div>
+              <div className="flex items-center gap-1.5 mb-2">
+                <Sparkles className="w-3.5 h-3.5 text-emerald-800" />
+                <h4 className="text-xs uppercase tracking-wider font-semibold text-stone-700">
+                  Activity Type
+                </h4>
+              </div>
+              <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                {ACTIVITY_TYPES.map((act) => {
+                  const checked = filters.activityTypes.includes(act);
+                  return (
+                    <label
+                      key={act}
+                      className="flex items-center gap-2 text-xs text-stone-700 hover:text-stone-900 cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => handleActivityToggle(act)}
+                        className="rounded-xs border-stone-300 text-emerald-800 focus:ring-emerald-700"
+                      />
+                      <span className="truncate">{act}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 2. Location Type */}
+            <div>
+              <div className="flex items-center gap-1.5 mb-2">
+                <Layers className="w-3.5 h-3.5 text-emerald-800" />
+                <h4 className="text-xs uppercase tracking-wider font-semibold text-stone-700">
+                  Location Type
+                </h4>
+              </div>
+              <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                {LOCATION_TYPES.map((loc) => {
+                  const checked = filters.locationTypes.includes(loc);
+                  return (
+                    <label
+                      key={loc}
+                      className="flex items-center gap-2 text-xs text-stone-700 hover:text-stone-900 cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => handleLocationToggle(loc)}
+                        className="rounded-xs border-stone-300 text-emerald-800 focus:ring-emerald-700"
+                      />
+                      <span className="truncate">{loc}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 3. Recurrence & Registration */}
+            <div className="space-y-4">
+              <div>
+                <div className="flex items-center gap-1.5 mb-2">
+                  <Calendar className="w-3.5 h-3.5 text-emerald-800" />
+                  <h4 className="text-xs uppercase tracking-wider font-semibold text-stone-700">
+                    Recurrence
+                  </h4>
+                </div>
+                <select
+                  value={filters.recurrence}
+                  onChange={(e) =>
+                    onFilterChange({
+                      ...filters,
+                      recurrence: e.target.value as RecurrenceType | 'All',
+                    })
+                  }
+                  className="w-full bg-stone-50 border border-stone-300 text-xs rounded-md px-2.5 py-1.5 text-stone-800 focus:ring-2 focus:ring-emerald-800 focus:outline-hidden"
+                >
+                  {RECURRENCES.map((r) => (
+                    <option key={r} value={r}>
+                      {r === 'All' ? 'All Frequencies' : r}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <h4 className="text-xs uppercase tracking-wider font-semibold text-stone-700 mb-2">
+                  Sign-up / Registration
+                </h4>
+                <div className="space-y-1.5">
+                  {REGISTRATION_TYPES.map((reg) => {
+                    const checked = filters.registrationTypes.includes(reg);
+                    return (
+                      <label
+                        key={reg}
+                        className="flex items-center gap-2 text-xs text-stone-700 hover:text-stone-900 cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => handleRegistrationToggle(reg)}
+                          className="rounded-xs border-stone-300 text-emerald-800 focus:ring-emerald-700"
+                        />
+                        <span>{reg}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* 4. Host Organization & Data Source */}
+            <div className="space-y-4">
+              <div>
+                <div className="flex items-center gap-1.5 mb-2">
+                  <Building2 className="w-3.5 h-3.5 text-emerald-800" />
+                  <h4 className="text-xs uppercase tracking-wider font-semibold text-stone-700">
+                    Host Organization
+                  </h4>
+                </div>
+                <select
+                  value={filters.selectedOrg}
+                  onChange={(e) =>
+                    onFilterChange({ ...filters, selectedOrg: e.target.value })
+                  }
+                  className="w-full bg-stone-50 border border-stone-300 text-xs rounded-md px-2.5 py-1.5 text-stone-800 focus:ring-2 focus:ring-emerald-800 focus:outline-hidden"
+                >
+                  <option value="">All Organizations & Parks</option>
+                  {availableOrgs.map((org) => (
+                    <option key={org} value={org}>
+                      {org}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <div className="flex items-center gap-1.5 mb-2">
+                  <Database className="w-3.5 h-3.5 text-emerald-800" />
+                  <h4 className="text-xs uppercase tracking-wider font-semibold text-stone-700">
+                    Data Source
+                  </h4>
+                </div>
+                <select
+                  value={filters.dataSourceFilter || 'all'}
+                  onChange={(e) =>
+                    onFilterChange({ ...filters, dataSourceFilter: e.target.value })
+                  }
+                  className="w-full bg-stone-50 border border-stone-300 text-xs rounded-md px-2.5 py-1.5 text-stone-800 focus:ring-2 focus:ring-emerald-800 focus:outline-hidden"
+                >
+                  <option value="all">All Sources (NYC OpenData)</option>
+                  <option value="greenthumb-opendata">
+                    NYC Parks GreenThumb Gardens {!isGreenThumbSeason() ? '(Winter Recess until Apr 1)' : ''}
+                  </option>
+                  <option value="nycparks-opendata">NYC Parks Public Events (14-Day)</option>
+                  <option value="nycparks-permits-opendata">NYC Parks Permitted Events (30-Day)</option>
+                </select>
+                {filters.dataSourceFilter === 'greenthumb-opendata' && !isGreenThumbSeason() && (
+                  <p className="mt-1.5 text-[11px] text-amber-800 bg-amber-50 border border-amber-200/80 rounded px-2 py-1 leading-snug">
+                    GreenThumb community gardens are in winter recess (Nov 1 – Mar 31). Regular public open hours resume April 1.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Results Count & Active Filters Indicator */}
+      <div className="flex items-center justify-between text-xs text-stone-500 pt-2 border-t border-stone-100">
+        <div className="flex items-center gap-2">
+          <span className="font-semibold text-stone-900 tabular-nums">
+            {totalResultsCount}
+          </span>
+          <span>activities matching criteria</span>
+        </div>
+
+        {activeFiltersCount > 0 && (
+          <button
+            type="button"
+            onClick={onResetFilters}
+            className="text-emerald-800 hover:underline font-medium cursor-pointer"
+          >
+            Clear all filters ({activeFiltersCount})
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};

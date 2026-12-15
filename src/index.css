@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: 'Fraunces', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --color-stone-50: #FAF8F5;
+  --color-stone-100: #F3EFEA;
+  --color-forest-900: #12281D;
+  --color-forest-800: #1B3C2C;
+  --color-forest-700: #26553F;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #FAF8F5;
+    color: #1C1917;
+  }
+
+  h1, h2, h3, .font-editorial {
+    font-family: var(--font-serif);
+  }
+}
+
+/* Leaflet editorial map integration */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background-color: #e6eef4;
+}
+
+.wildnyc-map-tooltip.leaflet-tooltip {
+  background-color: #1c1917;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 6px;
+  padding: 5px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+}
+
+.wildnyc-map-tooltip.leaflet-tooltip-top::before {
+  border-top-color: #1c1917;
+}
+
+.wildnyc-map-tooltip.leaflet-tooltip-bottom::before {
+  border-bottom-color: #1c1917;
+}
+
+.leaflet-control-attribution {
+  font-size: 10px !important;
+  background: rgba(255, 255, 255, 0.85) !important;
+  backdrop-filter: blur(4px);
+  color: #57534e !important;
+  padding: 1px 6px !important;
+}
+

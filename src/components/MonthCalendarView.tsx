@@ -207,6 +207,28 @@ export const MonthCalendarView: React.FC<MonthCalendarViewProps> = ({
           </div>
         </div>
 
+        {/* Dot Color Key */}
+        <div
+          aria-label="Location type color key"
+          className="px-4 sm:px-6 py-2 border-b border-stone-200 bg-stone-50/70 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-stone-600"
+        >
+          <span className="font-semibold uppercase tracking-wider text-[10px] text-stone-500">
+            Key:
+          </span>
+          {(Object.entries(LOCATION_DOT_COLORS) as [LocationType, string][]).map(
+            ([label, color]) => (
+              <span key={label} className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ backgroundColor: color }}
+                  aria-hidden="true"
+                />
+                <span>{label}</span>
+              </span>
+            )
+          )}
+        </div>
+
         {/* 7-Column Weekday Headers */}
         <div className="grid grid-cols-7 border-b border-stone-200 bg-stone-50 text-[11px] font-semibold uppercase tracking-wider text-stone-500">
           {WEEKDAY_HEADERS.map((day) => (

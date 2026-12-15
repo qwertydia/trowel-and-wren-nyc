@@ -711,19 +711,96 @@ export const FilterBar: React.FC<FilterBarProps> = ({
       )}
 
       {/* Results Count & Active Filters Indicator */}
-      <div className="flex items-center justify-between text-xs text-stone-500 pt-2 border-t border-stone-100">
-        <div className="flex items-center gap-2">
-          <span className="font-semibold text-stone-900 tabular-nums">
-            {totalResultsCount}
-          </span>
-          <span>activities matching criteria</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500 pt-2 border-t border-stone-100">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+          <div className="flex items-center gap-1.5">
+            <span className="font-semibold text-stone-900 tabular-nums">
+              {totalResultsCount}
+            </span>
+            <span>activities matching criteria</span>
+          </div>
+
+          {!isExpanded && activeFiltersCount > 0 && (() => {
+            const dataSourceLabels: Record<string, string> = {
+              'greenthumb-opendata': 'GreenThumb Gardens',
+              'nycparks-opendata': 'NYC Parks Public Events',
+              'nycparks-permits-opendata': 'NYC Parks Permitted Events',
+              'harlem-grown': 'Harlem Grown',
+            };
+
+            const summaries: string[] = [];
+            if (filters.searchQuery.trim()) {
+              summaries.push(`Search: "${filters.searchQuery.trim()}"`);
+            }
+            if (filters.transitHubId && filters.transitHubId !== 'union_sq') {
+              summaries.push(`From: ${currentHubName}`);
+            }
+            if (filters.maxTransitMinutes > 0) {
+              summaries.push(`≤ ${filters.maxTransitMinutes} min transit`);
+            }
+            if (isDayFilterActive) {
+              const isWeekend =
+                filters.daysOfWeek.length === 2 &&
+                filters.daysOfWeek.includes('Saturday') &&
+                filters.daysOfWeek.includes('Sunday');
+              const isWeekday =
+                filters.daysOfWeek.length === 5 &&
+                !filters.daysOfWeek.includes('Saturday') &&
+                !filters.daysOfWeek.includes('Sunday');
+              summaries.push(
+                isWeekend
+                  ? 'Weekends'
+                  : isWeekday
+                  ? 'Weekdays'
+                  : filters.daysOfWeek.map((d) => DAY_OF_WEEK_SHORT[d]).join(', ')
+              );
+            }
+            if (isHourFilterActive) {
+              summaries.push(
+                `${formatHourDisplay(filters.startHour)} – ${formatHourDisplay(filters.endHour)}`
+              );
+            }
+            filters.activityTypes.forEach((act) => summaries.push(act));
+            filters.locationTypes.forEach((loc) => summaries.push(loc));
+            if (filters.recurrence !== 'All') {
+              summaries.push(filters.recurrence);
+            }
+            filters.registrationTypes.forEach((reg) => summaries.push(reg));
+            if (filters.selectedOrg) {
+              summaries.push(`Host: ${filters.selectedOrg}`);
+            }
+            if (filters.nonprofitOnly) {
+              summaries.push('501(c)(3) Nonprofits Only');
+            }
+            if (filters.dataSourceFilter && filters.dataSourceFilter !== 'all') {
+              summaries.push(
+                dataSourceLabels[filters.dataSourceFilter] || filters.dataSourceFilter
+              );
+            }
+
+            if (summaries.length === 0) return null;
+
+            return (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-stone-300" aria-hidden="true">·</span>
+                {summaries.map((label) => (
+                  <span
+                    key={label}
+                    className="inline-flex items-center px-1.5 py-0.5 rounded bg-stone-100 text-stone-700 border border-stone-200/80 text-[11px] font-medium"
+                  >
+                    {label}
+                  </span>
+                ))}
+              </div>
+            );
+          })()}
         </div>
 
         {activeFiltersCount > 0 && (
           <button
             type="button"
             onClick={onResetFilters}
-            className="text-emerald-800 hover:underline font-medium cursor-pointer"
+            className="text-emerald-800 hover:underline font-medium cursor-pointer shrink-0"
           >
             Clear all filters ({activeFiltersCount})
           </button>

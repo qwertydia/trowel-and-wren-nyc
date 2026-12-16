@@ -16,10 +16,8 @@ import {
   Globe,
   RefreshCw,
 } from 'lucide-react';
-import { NatureEvent } from '../types/natureEvents';
 
 interface ResourcesViewProps {
-  events: NatureEvent[];
   onOpenDataSourcesTab?: () => void;
 }
 
@@ -268,7 +266,6 @@ const BOROUGH_ORGANIZATION_GROUPS: BoroughOrgGroup[] = [
 ];
 
 export const ResourcesView: React.FC<ResourcesViewProps> = ({
-  events: _events,
   onOpenDataSourcesTab,
 }) => {
   const [activeTab, setActiveTab] = useState<ResourceSectionTab>('portals');

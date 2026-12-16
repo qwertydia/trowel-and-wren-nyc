@@ -145,18 +145,9 @@ export default function App() {
   });
   const [isSavedModalOpen, setIsSavedModalOpen] = useState(false);
 
-  const [freshDataStatus, setFreshDataStatus] = useState<{
-    type: 'success' | 'error' | 'loading';
-    message: string;
-  } | null>(null);
-
   // Load shared events & source metadata from the backend file cache on mount
   useEffect(() => {
     let cancelled = false;
-    setFreshDataStatus({
-      type: 'loading',
-      message: 'Loading shared NYC OpenData directory from server cache...',
-    });
 
     fetchSharedEventsCache()
       .then((payload) => {
@@ -168,15 +159,10 @@ export default function App() {
           nextScheduledSyncAt: payload.nextScheduledSyncAt,
           refreshIntervalHours: payload.refreshIntervalHours,
         });
-        setFreshDataStatus(null);
       })
       .catch((err) => {
         if (cancelled) return;
         console.error('Failed to load shared events cache:', err);
-        setFreshDataStatus({
-          type: 'error',
-          message: 'Could not load shared events from server. Click "Refresh Shared Data" to retry.',
-        });
       });
 
     return () => {
@@ -196,36 +182,14 @@ export default function App() {
   };
 
   const handlePullAllFreshData = async () => {
-    setFreshDataStatus({
-      type: 'loading',
-      message: 'Refreshing shared server cache from NYC Open Data (GreenThumb & Parks)...',
+    const payload = await refreshSharedEventsCache({ batchSize: 500 });
+    setSourcesMeta(payload.sources);
+    setLiveEvents(payload.events);
+    setPipelineMeta({
+      lastSyncedAt: payload.lastSyncedAt,
+      nextScheduledSyncAt: payload.nextScheduledSyncAt,
+      refreshIntervalHours: payload.refreshIntervalHours,
     });
-    try {
-      const payload = await refreshSharedEventsCache({ batchSize: 500 });
-      setSourcesMeta(payload.sources);
-      setLiveEvents(payload.events);
-      setPipelineMeta({
-        lastSyncedAt: payload.lastSyncedAt,
-        nextScheduledSyncAt: payload.nextScheduledSyncAt,
-        refreshIntervalHours: payload.refreshIntervalHours,
-      });
-      setFreshDataStatus({
-        type: 'success',
-        message: `Shared server cache updated: ${payload.events.length} live OpenData records available for all users.`,
-      });
-      setTimeout(() => {
-        setFreshDataStatus((prev) => (prev?.type === 'success' ? null : prev));
-      }, 5000);
-    } catch (err: any) {
-      console.error('Failed to refresh shared server cache:', err);
-      setFreshDataStatus({
-        type: 'error',
-        message: 'Could not reach NYC Open Data. Using existing shared server file cache.',
-      });
-      setTimeout(() => {
-        setFreshDataStatus((prev) => (prev?.type === 'error' ? null : prev));
-      }, 5000);
-    }
   };
 
   // Sync saved IDs and selected filters with localStorage
@@ -368,14 +332,12 @@ export default function App() {
             sources={sourcesMeta}
             onDynamicPull={handleDynamicPull}
             onPullAllFreshData={handlePullAllFreshData}
-            totalEventsCount={events.length}
             lastSyncedAt={pipelineMeta.lastSyncedAt}
             nextScheduledSyncAt={pipelineMeta.nextScheduledSyncAt}
             refreshIntervalHours={pipelineMeta.refreshIntervalHours}
           />
         ) : activeTab === 'resources' ? (
           <ResourcesView
-            events={events}
             onOpenDataSourcesTab={() => setActiveTab('sources')}
           />
         ) : (

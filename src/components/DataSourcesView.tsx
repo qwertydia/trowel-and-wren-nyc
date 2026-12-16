@@ -20,7 +20,6 @@ interface DataSourcesViewProps {
   sources: Record<string, DataSourceMetadata>;
   onDynamicPull: (sourceId: string, batchSize?: number, offset?: number) => Promise<any>;
   onPullAllFreshData: () => Promise<any>;
-  totalEventsCount: number;
   lastSyncedAt: string | null;
   nextScheduledSyncAt: string | null;
   refreshIntervalHours: number;
@@ -30,7 +29,6 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
   sources,
   onDynamicPull,
   onPullAllFreshData,
-  totalEventsCount: _totalEventsCount,
   lastSyncedAt,
   nextScheduledSyncAt,
   refreshIntervalHours,

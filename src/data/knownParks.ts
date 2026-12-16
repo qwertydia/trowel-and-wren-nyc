@@ -73,5 +73,3 @@ export const KNOWN_PARKS: Record<string, string> = {
   'morningside park': 'morningside-park',
   'bryant park': 'bryant-park',
 };
-
-export const KNOWN_PARK_SLUGS = KNOWN_PARKS;

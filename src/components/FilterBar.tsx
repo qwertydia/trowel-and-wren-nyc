@@ -12,6 +12,7 @@ import {
   Sparkles,
   Database,
   Clock,
+  Baby,
 } from 'lucide-react';
 import {
   Borough,
@@ -22,6 +23,7 @@ import {
   FilterState,
   DayOfWeek,
   NatureEvent,
+  KidFilterMode,
 } from '../types/natureEvents';
 import {
   ALL_DAYS_OF_WEEK,
@@ -30,6 +32,7 @@ import {
   isGreenThumbSeason,
   getEventDaysOfWeek,
 } from '../utils/eventTimeFilters';
+import { isBestForKids, isKidFocusedEvent } from '../utils/eventAudienceFilters';
 import { TransitSelector } from './TransitSelector';
 
 interface FilterBarProps {
@@ -97,6 +100,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     orgCounts,
     dataSourceCounts,
     nonprofitCount,
+    bestForKidsCount,
+    excludeKidsCount,
     dayCounts,
     weekendCount,
     weekdayCount,
@@ -109,6 +114,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     const src: Record<string, number> = {};
     const dayMap: Record<string, number> = {};
     let nonprofit = 0;
+    let kids = 0;
+    let excludeKids = 0;
     let weekend = 0;
     let weekday = 0;
 
@@ -130,6 +137,12 @@ export const FilterBar: React.FC<FilterBarProps> = ({
       }
       if (evt.isNonprofit) {
         nonprofit++;
+      }
+      if (isBestForKids(evt)) {
+        kids++;
+      }
+      if (!isKidFocusedEvent(evt)) {
+        excludeKids++;
       }
       const srcId = evt.dataSourceId || 'other';
       src[srcId] = (src[srcId] || 0) + 1;
@@ -157,6 +170,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
       orgCounts: org,
       dataSourceCounts: src,
       nonprofitCount: nonprofit,
+      bestForKidsCount: kids,
+      excludeKidsCount: excludeKids,
       dayCounts: dayMap,
       weekendCount: weekend,
       weekdayCount: weekday,
@@ -182,6 +197,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     filters.registrationTypes.length +
     (filters.selectedOrg ? 1 : 0) +
     (filters.nonprofitOnly ? 1 : 0) +
+    (filters.kidFilter !== 'default' ? 1 : 0) +
     (filters.dataSourceFilter && filters.dataSourceFilter !== 'all' ? 1 : 0) +
     (filters.maxTransitMinutes > 0 ? 1 : 0) +
     (filters.transitHubId && filters.transitHubId !== 'union_sq' ? 1 : 0) +
@@ -326,8 +342,71 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           )}
         </div>
 
-        {/* Action button toggling advanced filters drawer */}
-        <div className="flex items-center gap-2">
+        {/* Action button toggling advanced filters drawer & quick filters */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* 3-Setting Kid & Family Audience Control */}
+          <div
+            role="group"
+            aria-label="Kid and family audience filter"
+            className="inline-flex items-center bg-stone-100 p-0.5 rounded-md border border-stone-200 flex-wrap"
+          >
+            <button
+              type="button"
+              onClick={() => onFilterChange({ ...filters, kidFilter: 'default' })}
+              className={`px-2.5 py-1.5 text-xs font-medium rounded transition-all cursor-pointer ${
+                filters.kidFilter === 'default'
+                  ? 'bg-white text-stone-900 shadow-2xs font-semibold'
+                  : 'text-stone-600 hover:text-stone-900'
+              }`}
+              title="Show all nature events (default)"
+            >
+              Default <span className="text-[11px] font-mono text-stone-400">({events.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onFilterChange({ ...filters, kidFilter: 'best_for_kids' })}
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded transition-all cursor-pointer ${
+                filters.kidFilter === 'best_for_kids'
+                  ? 'bg-amber-50 text-amber-950 border border-amber-300 shadow-2xs font-semibold'
+                  : 'text-stone-600 hover:text-stone-900'
+              }`}
+              title="Show events best suited for kids and families"
+            >
+              <Baby
+                className={`w-3.5 h-3.5 ${
+                  filters.kidFilter === 'best_for_kids' ? 'text-amber-700' : 'text-stone-400'
+                }`}
+              />
+              <span>Best for Kids &amp; Families</span>
+              <span
+                className={`text-[11px] font-mono ${
+                  filters.kidFilter === 'best_for_kids' ? 'text-amber-800' : 'text-stone-400'
+                }`}
+              >
+                ({bestForKidsCount})
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onFilterChange({ ...filters, kidFilter: 'exclude_kids' })}
+              className={`px-2.5 py-1.5 text-xs font-medium rounded transition-all cursor-pointer ${
+                filters.kidFilter === 'exclude_kids'
+                  ? 'bg-stone-800 text-white shadow-2xs font-semibold'
+                  : 'text-stone-600 hover:text-stone-900'
+              }`}
+              title="Exclude kid-focused events like Kids Week and Tot Time"
+            >
+              Exclude Kid Events{' '}
+              <span
+                className={`text-[11px] font-mono ${
+                  filters.kidFilter === 'exclude_kids' ? 'text-stone-300' : 'text-stone-400'
+                }`}
+              >
+                ({excludeKidsCount})
+              </span>
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}
@@ -356,7 +435,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               type="button"
               onClick={onResetFilters}
               className="flex items-center gap-1 px-2.5 py-2 text-xs text-stone-500 hover:text-stone-900 transition-colors cursor-pointer"
-              title="Reset all filters"
+              title="Reset all filters to defaults"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset</span>
@@ -768,7 +847,32 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   ))}
                 </select>
 
-                <div className="pt-2">
+                <div className="pt-2 space-y-2.5">
+                  <div>
+                    <label className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-700 mb-1">
+                      <Baby className="w-3.5 h-3.5 text-amber-700" />
+                      <span>Kids &amp; Family Setting</span>
+                    </label>
+                    <select
+                      value={filters.kidFilter}
+                      onChange={(e) =>
+                        onFilterChange({
+                          ...filters,
+                          kidFilter: e.target.value as KidFilterMode,
+                        })
+                      }
+                      className="w-full bg-stone-50 border border-stone-300 text-xs rounded-md px-2.5 py-1.5 text-stone-800 focus:ring-2 focus:ring-emerald-800 focus:outline-hidden"
+                    >
+                      <option value="default">Default — All Events ({events.length})</option>
+                      <option value="best_for_kids">
+                        Best for Kids &amp; Families ({bestForKidsCount})
+                      </option>
+                      <option value="exclude_kids">
+                        Exclude Kid Events ({excludeKidsCount})
+                      </option>
+                    </select>
+                  </div>
+
                   <label className="flex items-center justify-between text-xs text-stone-700 hover:text-stone-900 cursor-pointer">
                     <div className="flex items-center gap-2 min-w-0 pr-1">
                       <input
@@ -853,15 +957,27 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               'les-ecology-center': 'LES Ecology Center',
             };
 
-            const summaries: string[] = [];
+            const items: { label: string; isKids?: boolean; onRemove?: () => void }[] = [];
+            if (filters.kidFilter === 'best_for_kids') {
+              items.push({
+                label: 'Best for Kids & Families',
+                isKids: true,
+                onRemove: () => onFilterChange({ ...filters, kidFilter: 'default' }),
+              });
+            } else if (filters.kidFilter === 'exclude_kids') {
+              items.push({
+                label: 'Exclude Kid Events',
+                onRemove: () => onFilterChange({ ...filters, kidFilter: 'default' }),
+              });
+            }
             if (filters.searchQuery.trim()) {
-              summaries.push(`Search: "${filters.searchQuery.trim()}"`);
+              items.push({ label: `Search: "${filters.searchQuery.trim()}"` });
             }
             if (filters.transitHubId && filters.transitHubId !== 'union_sq') {
-              summaries.push(`From: ${currentHubName}`);
+              items.push({ label: `From: ${currentHubName}` });
             }
             if (filters.maxTransitMinutes > 0) {
-              summaries.push(`≤ ${filters.maxTransitMinutes} min transit`);
+              items.push({ label: `≤ ${filters.maxTransitMinutes} min transit` });
             }
             if (isDayFilterActive) {
               const isWeekend =
@@ -872,48 +988,63 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 filters.daysOfWeek.length === 5 &&
                 !filters.daysOfWeek.includes('Saturday') &&
                 !filters.daysOfWeek.includes('Sunday');
-              summaries.push(
-                isWeekend
+              items.push({
+                label: isWeekend
                   ? 'Weekends'
                   : isWeekday
                   ? 'Weekdays'
-                  : filters.daysOfWeek.map((d) => DAY_OF_WEEK_SHORT[d]).join(', ')
-              );
+                  : filters.daysOfWeek.map((d) => DAY_OF_WEEK_SHORT[d]).join(', '),
+              });
             }
             if (isHourFilterActive) {
-              summaries.push(
-                `${formatHourDisplay(filters.startHour)} – ${formatHourDisplay(filters.endHour)}`
-              );
+              items.push({
+                label: `${formatHourDisplay(filters.startHour)} – ${formatHourDisplay(filters.endHour)}`,
+              });
             }
-            filters.activityTypes.forEach((act) => summaries.push(act));
-            filters.locationTypes.forEach((loc) => summaries.push(loc));
+            filters.activityTypes.forEach((act) => items.push({ label: act }));
+            filters.locationTypes.forEach((loc) => items.push({ label: loc }));
             if (filters.recurrence !== 'All') {
-              summaries.push(filters.recurrence);
+              items.push({ label: filters.recurrence });
             }
-            filters.registrationTypes.forEach((reg) => summaries.push(reg));
+            filters.registrationTypes.forEach((reg) => items.push({ label: reg }));
             if (filters.selectedOrg) {
-              summaries.push(`Host: ${filters.selectedOrg}`);
+              items.push({ label: `Host: ${filters.selectedOrg}` });
             }
             if (filters.nonprofitOnly) {
-              summaries.push('501(c)(3) Nonprofits Only');
+              items.push({ label: '501(c)(3) Nonprofits Only' });
             }
             if (filters.dataSourceFilter && filters.dataSourceFilter !== 'all') {
-              summaries.push(
-                dataSourceLabels[filters.dataSourceFilter] || filters.dataSourceFilter
-              );
+              items.push({
+                label: dataSourceLabels[filters.dataSourceFilter] || filters.dataSourceFilter,
+              });
             }
 
-            if (summaries.length === 0) return null;
+            if (items.length === 0) return null;
 
             return (
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-stone-300" aria-hidden="true">·</span>
-                {summaries.map((label) => (
+                {items.map((item) => (
                   <span
-                    key={label}
-                    className="inline-flex items-center px-1.5 py-0.5 rounded bg-stone-100 text-stone-700 border border-stone-200/80 text-[11px] font-medium"
+                    key={item.label}
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium border ${
+                      item.isKids
+                        ? 'bg-amber-50 text-amber-900 border-amber-300/80 shadow-2xs'
+                        : 'bg-stone-100 text-stone-700 border-stone-200/80'
+                    }`}
                   >
-                    {label}
+                    {item.isKids && <Baby className="w-3 h-3 text-amber-700" />}
+                    <span>{item.label}</span>
+                    {item.onRemove && (
+                      <button
+                        type="button"
+                        onClick={item.onRemove}
+                        className="hover:text-stone-950 cursor-pointer ml-0.5"
+                        title="Reset audience filter to Default"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    )}
                   </span>
                 ))}
               </div>

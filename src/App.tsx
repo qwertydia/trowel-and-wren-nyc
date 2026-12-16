@@ -55,6 +55,7 @@ const DEFAULT_FILTERS: FilterState = {
   allHours: true, // Default to all hours
   nonprofitOnly: false,
   dataSourceFilter: 'all',
+  kidFilter: 'default',
 };
 
 function loadSavedFilters(): FilterState {
@@ -112,6 +113,12 @@ function loadSavedFilters(): FilterState {
         typeof parsed.nonprofitOnly === 'boolean'
           ? parsed.nonprofitOnly
           : DEFAULT_FILTERS.nonprofitOnly,
+      kidFilter:
+        parsed.kidFilter === 'default' ||
+        parsed.kidFilter === 'best_for_kids' ||
+        parsed.kidFilter === 'exclude_kids'
+          ? parsed.kidFilter
+          : DEFAULT_FILTERS.kidFilter,
       transitHubId,
       dataSourceFilter,
     };
@@ -373,7 +380,7 @@ export default function App() {
                     <p className="text-xs text-stone-500 max-w-md mx-auto">
                       {filters.dataSourceFilter === 'greenthumb-opendata' && !isGreenThumbSeason()
                         ? 'NYC Parks GreenThumb community gardens operate standard open hours exclusively between April 1 and October 31. During winter, garden water systems are shut off and gates are closed. Standard open hours will resume April 1. In the meantime, explore live events from NYC Parks.'
-                        : `Try widening your transit duration (currently ${filters.maxTransitMinutes > 0 ? `≤ ${filters.maxTransitMinutes} min from ${currentHub.name}` : 'any'}), selecting "All Boroughs", or resetting search criteria.`}
+                        : `Try resetting your audience or activity filters, widening your transit duration (currently ${filters.maxTransitMinutes > 0 ? `≤ ${filters.maxTransitMinutes} min from ${currentHub.name}` : 'any'}), or clearing search criteria.`}
                     </p>
                     <button
                       type="button"

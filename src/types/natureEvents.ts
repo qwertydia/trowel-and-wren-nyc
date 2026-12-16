@@ -96,6 +96,8 @@ export type DayOfWeek =
   | 'Saturday'
   | 'Sunday';
 
+export type KidFilterMode = 'default' | 'best_for_kids' | 'exclude_kids';
+
 export interface FilterState {
   searchQuery: string;
   activityTypes: ActivityType[];
@@ -111,4 +113,5 @@ export interface FilterState {
   allHours: boolean; // default true (meaning all hours of day)
   nonprofitOnly: boolean;
   dataSourceFilter: string; // 'all' | 'greenthumb-opendata' | 'nycparks-opendata' | 'nycparks-permits-opendata' | 'harlem-grown' | 'van-cortlandt-alliance' | 'les-ecology-center'
+  kidFilter: KidFilterMode; // 'default' | 'best_for_kids' | 'exclude_kids'
 }

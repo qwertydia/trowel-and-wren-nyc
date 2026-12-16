@@ -78,11 +78,50 @@ const defaultFilters: FilterState = {
   allHours: true,
   nonprofitOnly: false,
   dataSourceFilter: 'all',
+  kidFilter: 'default',
 };
 
-test('filterEvents returns all events with default filters', () => {
+test('filterEvents returns all events when kidFilter is default', () => {
   const result = filterEvents(mockEvents, defaultFilters);
   assert.strictEqual(result.length, 2);
+});
+
+test('filterEvents filters correctly by kidFilter modes (default, best_for_kids, exclude_kids)', () => {
+  const kidFocusedEvent: NatureEvent = {
+    ...mockEvents[0],
+    id: 'kid-1',
+    title: 'Kids Week: Nature Puppet Show',
+    activityType: 'Family & Youth Nature',
+  };
+  const familyFriendlyWalk: NatureEvent = {
+    ...mockEvents[1],
+    id: 'fam-1',
+    title: 'Winter Bird Count',
+    description: 'A family-friendly winter bird count open to all ages.',
+  };
+  const events = [...mockEvents, kidFocusedEvent, familyFriendlyWalk];
+
+  // 1. Default shows all events
+  const defaultResult = filterEvents(events, { ...defaultFilters, kidFilter: 'default' });
+  assert.strictEqual(defaultResult.length, 4);
+
+  // 2. Best for Kids & Families keeps kid-focused AND family-friendly events
+  const bestForKidsResult = filterEvents(events, {
+    ...defaultFilters,
+    kidFilter: 'best_for_kids',
+  });
+  assert.strictEqual(bestForKidsResult.length, 2);
+  assert.ok(bestForKidsResult.some((e) => e.id === 'kid-1'));
+  assert.ok(bestForKidsResult.some((e) => e.id === 'fam-1'));
+
+  // 3. Exclude Kid Events removes kid-focused events while keeping general & family-friendly events
+  const excludeKidsResult = filterEvents(events, {
+    ...defaultFilters,
+    kidFilter: 'exclude_kids',
+  });
+  assert.strictEqual(excludeKidsResult.length, 3);
+  assert.ok(!excludeKidsResult.some((e) => e.id === 'kid-1'));
+  assert.ok(excludeKidsResult.some((e) => e.id === 'fam-1'));
 });
 
 test('filterEvents filters correctly by search query', () => {

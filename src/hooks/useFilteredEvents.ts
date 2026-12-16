@@ -7,6 +7,7 @@ import { useMemo } from 'react';
 import { NatureEvent, FilterState } from '../types/natureEvents';
 import { getTransitForEvent } from '../utils/transitUtils';
 import { getEventDaysOfWeek, getEventTimeRange } from '../utils/eventTimeFilters';
+import { isBestForKids, isKidFocusedEvent } from '../utils/eventAudienceFilters';
 
 export function filterEvents(events: NatureEvent[], filters: FilterState): NatureEvent[] {
   return events.filter((evt) => {
@@ -107,6 +108,14 @@ export function filterEvents(events: NatureEvent[], filters: FilterState): Natur
           return false;
         }
       }
+    }
+
+    // 12. Kid & Family Audience Filter ('default' | 'best_for_kids' | 'exclude_kids')
+    if (filters.kidFilter === 'best_for_kids' && !isBestForKids(evt)) {
+      return false;
+    }
+    if (filters.kidFilter === 'exclude_kids' && isKidFocusedEvent(evt)) {
+      return false;
     }
 
     return true;

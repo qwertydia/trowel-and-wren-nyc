@@ -7,10 +7,12 @@ import {
   ArrowUpRight,
   HeartHandshake,
   Globe,
+  Baby,
 } from 'lucide-react';
 import { NatureEvent } from '../types/natureEvents';
 import { getEventTimeBreakdown } from '../utils/transitUtils';
 import { resolveEventDetailsLink } from '../utils/eventLinks';
+import { isBestForKids } from '../utils/eventAudienceFilters';
 
 interface EventCardProps {
   event: NatureEvent;
@@ -55,6 +57,15 @@ export const EventCard: React.FC<EventCardProps> = ({
                   <span className="text-emerald-800 font-medium inline-flex items-center gap-0.5">
                     <HeartHandshake className="w-3 h-3 text-emerald-700" />
                     <span>{event.nonprofitType || '501(c)(3) Nonprofit'}</span>
+                  </span>
+                </>
+              )}
+              {isBestForKids(event) && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="text-amber-900 font-semibold inline-flex items-center gap-1 bg-amber-50 border border-amber-200/90 px-1.5 py-0.5 rounded text-[10px]">
+                    <Baby className="w-3 h-3 text-amber-700" />
+                    <span>Best for Kids</span>
                   </span>
                 </>
               )}

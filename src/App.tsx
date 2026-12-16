@@ -71,16 +71,7 @@ function loadSavedFilters(): FilterState {
         ? parsed.transitHubId
         : DEFAULT_FILTERS.transitHubId;
 
-    const allowedDataSources = new Set([
-      'all',
-      'greenthumb-opendata',
-      'nycparks-opendata',
-      'nycparks-permits-opendata',
-      'harlem-grown',
-      'van-cortlandt-alliance',
-      'les-ecology-center',
-      'central-park-winter-birding',
-    ]);
+    const allowedDataSources = new Set(['all', ...Object.keys(INITIAL_DATA_SOURCES)]);
     const dataSourceFilter =
       typeof parsed.dataSourceFilter === 'string' &&
       allowedDataSources.has(parsed.dataSourceFilter) &&

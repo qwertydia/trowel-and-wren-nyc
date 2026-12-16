@@ -95,20 +95,12 @@ export function filterEvents(events: NatureEvent[], filters: FilterState): Natur
     }
 
     // 11. Data Source Filter
-    if (filters.dataSourceFilter && filters.dataSourceFilter !== 'all') {
-      if (
-        filters.dataSourceFilter === 'greenthumb-opendata' ||
-        filters.dataSourceFilter === 'nycparks-opendata' ||
-        filters.dataSourceFilter === 'nycparks-permits-opendata' ||
-        filters.dataSourceFilter === 'harlem-grown' ||
-        filters.dataSourceFilter === 'van-cortlandt-alliance' ||
-        filters.dataSourceFilter === 'les-ecology-center' ||
-        filters.dataSourceFilter === 'central-park-winter-birding'
-      ) {
-        if (evt.dataSourceId !== filters.dataSourceFilter) {
-          return false;
-        }
-      }
+    if (
+      filters.dataSourceFilter &&
+      filters.dataSourceFilter !== 'all' &&
+      evt.dataSourceId !== filters.dataSourceFilter
+    ) {
+      return false;
     }
 
     // 12. Kid & Family Audience Filter ('default' | 'best_for_kids' | 'exclude_kids')

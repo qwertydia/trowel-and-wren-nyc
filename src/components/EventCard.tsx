@@ -13,6 +13,7 @@ import { NatureEvent } from '../types/natureEvents';
 import { getEventTimeBreakdown } from '../utils/transitUtils';
 import { resolveEventDetailsLink } from '../utils/eventLinks';
 import { isBestForKids } from '../utils/eventAudienceFilters';
+import { INITIAL_DATA_SOURCES } from '../services/feeds/registry';
 
 interface EventCardProps {
   event: NatureEvent;
@@ -107,48 +108,29 @@ export const EventCard: React.FC<EventCardProps> = ({
             )}
             <div className="text-stone-500 truncate flex items-center gap-1.5 flex-wrap">
               <span>Hosted by <span className="text-stone-700 font-medium">{event.orgName}</span></span>
-              {event.dataSourceId === 'greenthumb-opendata' && (
-                <span className="text-[10px] text-teal-800 bg-teal-50 px-1 py-0.2 border border-teal-200/60 rounded-xs font-semibold flex items-center gap-0.5">
-                  <span className="w-1 h-1 rounded-full bg-teal-600" />
-                  <span>GreenThumb OpenData</span>
-                </span>
-              )}
-              {event.dataSourceId === 'nycparks-opendata' && (
-                <span className="text-[10px] text-teal-800 bg-teal-50 px-1 py-0.2 border border-teal-200/60 rounded-xs font-semibold flex items-center gap-0.5">
-                  <span className="w-1 h-1 rounded-full bg-teal-600" />
-                  <span>Parks Public OpenData</span>
-                </span>
-              )}
-              {event.dataSourceId === 'nycparks-permits-opendata' && (
-                <span className="text-[10px] text-teal-800 bg-teal-50 px-1 py-0.2 border border-teal-200/60 rounded-xs font-semibold flex items-center gap-0.5">
-                  <span className="w-1 h-1 rounded-full bg-teal-600" />
-                  <span>Parks Permits OpenData</span>
-                </span>
-              )}
-              {event.dataSourceId === 'harlem-grown' && (
-                <span className="text-[10px] text-emerald-800 bg-emerald-50 px-1 py-0.2 border border-emerald-200/60 rounded-xs font-semibold flex items-center gap-0.5">
-                  <span className="w-1 h-1 rounded-full bg-emerald-600" />
-                  <span>Harlem Grown Feed</span>
-                </span>
-              )}
-              {event.dataSourceId === 'van-cortlandt-alliance' && (
-                <span className="text-[10px] text-emerald-800 bg-emerald-50 px-1 py-0.2 border border-emerald-200/60 rounded-xs font-semibold flex items-center gap-0.5">
-                  <span className="w-1 h-1 rounded-full bg-emerald-600" />
-                  <span>Van Cortlandt Feed</span>
-                </span>
-              )}
-              {event.dataSourceId === 'les-ecology-center' && (
-                <span className="text-[10px] text-emerald-800 bg-emerald-50 px-1 py-0.2 border border-emerald-200/60 rounded-xs font-semibold flex items-center gap-0.5">
-                  <span className="w-1 h-1 rounded-full bg-emerald-600" />
-                  <span>LES Ecology Feed</span>
-                </span>
-              )}
-              {event.dataSourceId === 'central-park-winter-birding' && (
-                <span className="text-[10px] text-emerald-800 bg-emerald-50 px-1 py-0.2 border border-emerald-200/60 rounded-xs font-semibold flex items-center gap-0.5">
-                  <span className="w-1 h-1 rounded-full bg-emerald-600" />
-                  <span>Central Park Conservancy Feed</span>
-                </span>
-              )}
+              {(() => {
+                const sourceMeta = event.dataSourceId
+                  ? INITIAL_DATA_SOURCES[event.dataSourceId]
+                  : undefined;
+                if (!sourceMeta) return null;
+                const isOpenData = Boolean(sourceMeta.datasetId);
+                return (
+                  <span
+                    className={`text-[10px] px-1 py-0.2 border rounded-xs font-semibold flex items-center gap-0.5 ${
+                      isOpenData
+                        ? 'text-teal-800 bg-teal-50 border-teal-200/60'
+                        : 'text-emerald-800 bg-emerald-50 border-emerald-200/60'
+                    }`}
+                  >
+                    <span
+                      className={`w-1 h-1 rounded-full ${
+                        isOpenData ? 'bg-teal-600' : 'bg-emerald-600'
+                      }`}
+                    />
+                    <span>{sourceMeta.shortName}</span>
+                  </span>
+                );
+              })()}
             </div>
           </div>
 

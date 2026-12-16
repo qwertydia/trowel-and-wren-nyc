@@ -33,6 +33,7 @@ import {
   getEventDaysOfWeek,
 } from '../utils/eventTimeFilters';
 import { isBestForKids, isKidFocusedEvent } from '../utils/eventAudienceFilters';
+import { INITIAL_DATA_SOURCES } from '../services/feeds/registry';
 import { TransitSelector } from './TransitSelector';
 
 interface FilterBarProps {
@@ -907,27 +908,14 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   className="w-full bg-stone-50 border border-stone-300 text-xs rounded-md px-2.5 py-1.5 text-stone-800 focus:ring-2 focus:ring-emerald-800 focus:outline-hidden"
                 >
                   <option value="all">All Sources ({events.length})</option>
-                  <option value="greenthumb-opendata">
-                    NYC Parks GreenThumb Gardens ({dataSourceCounts['greenthumb-opendata'] || 0}) {!isGreenThumbSeason() ? '(Winter Recess until Apr 1)' : ''}
-                  </option>
-                  <option value="nycparks-opendata">
-                    NYC Parks Public Events (14-Day) ({dataSourceCounts['nycparks-opendata'] || 0})
-                  </option>
-                  <option value="nycparks-permits-opendata">
-                    NYC Parks Permitted Events (30-Day) ({dataSourceCounts['nycparks-permits-opendata'] || 0})
-                  </option>
-                  <option value="harlem-grown">
-                    Harlem Grown (Urban Farms) ({dataSourceCounts['harlem-grown'] || 0})
-                  </option>
-                  <option value="van-cortlandt-alliance">
-                    Van Cortlandt Park Alliance ({dataSourceCounts['van-cortlandt-alliance'] || 0})
-                  </option>
-                  <option value="les-ecology-center">
-                    Lower East Side Ecology Center ({dataSourceCounts['les-ecology-center'] || 0})
-                  </option>
-                  <option value="central-park-winter-birding">
-                    Central Park Winter Birding Tours ({dataSourceCounts['central-park-winter-birding'] || 0})
-                  </option>
+                  {Object.values(INITIAL_DATA_SOURCES).map((source) => (
+                    <option key={source.id} value={source.id}>
+                      {source.name} ({dataSourceCounts[source.id] || 0})
+                      {source.id === 'greenthumb-opendata' && !isGreenThumbSeason()
+                        ? ' (Winter Recess until Apr 1)'
+                        : ''}
+                    </option>
+                  ))}
                 </select>
                 {filters.dataSourceFilter === 'greenthumb-opendata' && !isGreenThumbSeason() && (
                   <p className="mt-1.5 text-[11px] text-amber-800 bg-amber-50 border border-amber-200/80 rounded px-2 py-1 leading-snug">
@@ -951,15 +939,6 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           </div>
 
           {!isExpanded && activeFiltersCount > 0 && (() => {
-            const dataSourceLabels: Record<string, string> = {
-              'greenthumb-opendata': 'GreenThumb Gardens',
-              'nycparks-opendata': 'NYC Parks Public Events',
-              'nycparks-permits-opendata': 'NYC Parks Permitted Events',
-              'harlem-grown': 'Harlem Grown',
-              'van-cortlandt-alliance': 'Van Cortlandt Park Alliance',
-              'les-ecology-center': 'LES Ecology Center',
-              'central-park-winter-birding': 'Central Park Winter Birding',
-            };
 
             const items: { label: string; isKids?: boolean; onRemove?: () => void }[] = [];
             if (filters.kidFilter === 'best_for_kids') {
@@ -1018,8 +997,9 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               items.push({ label: '501(c)(3) Nonprofits Only' });
             }
             if (filters.dataSourceFilter && filters.dataSourceFilter !== 'all') {
+              const sourceMeta = INITIAL_DATA_SOURCES[filters.dataSourceFilter];
               items.push({
-                label: dataSourceLabels[filters.dataSourceFilter] || filters.dataSourceFilter,
+                label: sourceMeta?.shortName || sourceMeta?.name || filters.dataSourceFilter,
               });
             }
 

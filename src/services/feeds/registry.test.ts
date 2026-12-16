@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import { INITIAL_DATA_SOURCES } from './registry.ts';
+import { FEED_RUNNERS } from './feedRunners.ts';
 
 test('INITIAL_DATA_SOURCES registers NYC OpenData feeds', () => {
   const gt = INITIAL_DATA_SOURCES['greenthumb-opendata'];
@@ -61,4 +62,10 @@ test('INITIAL_DATA_SOURCES registers Central Park Conservancy Winter Birding met
     cpc.endpointUrl,
     'https://www.centralparknyc.org/eventInstances.json?eventId=2172567'
   );
+});
+
+test('FEED_RUNNERS covers every source defined in INITIAL_DATA_SOURCES', () => {
+  const metadataIds = Object.keys(INITIAL_DATA_SOURCES).sort();
+  const runnerIds = FEED_RUNNERS.map((r) => r.id).sort();
+  assert.deepStrictEqual(runnerIds, metadataIds);
 });

@@ -5,16 +5,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   INITIAL_DATA_SOURCES,
-  fetchGreenThumbGardens,
-  fetchNYCParksPublicEvents,
-  fetchNYCParksPermittedEvents,
-  fetchHarlemGrownEvents,
-  fetchVanCortlandtEvents,
-  fetchLesEcologyEvents,
-  fetchCentralParkWinterBirdingEvents,
+  FEED_RUNNERS,
   deduplicatePermittedAgainstPublic,
   formatDateToFriendly,
 } from './src/services/dataSourceManager.ts';
+import type { FeedRunnerConfig, FeedPullResult } from './src/services/dataSourceManager.ts';
 import type { DataSourceMetadata } from './src/types/dataSources.ts';
 import type { NatureEvent } from './src/types/natureEvents.ts';
 
@@ -61,14 +56,10 @@ function clampBatchSize(raw: unknown): number {
     : DEFAULT_BATCH_SIZE;
 }
 
+const PUBLIC_PARKS_SOURCE_ID = 'nycparks-opendata';
+
 function sanitizeSourceId(raw: unknown): string | undefined {
-  return raw === 'greenthumb-opendata' ||
-    raw === 'nycparks-opendata' ||
-    raw === 'nycparks-permits-opendata' ||
-    raw === 'harlem-grown' ||
-    raw === 'van-cortlandt-alliance' ||
-    raw === 'les-ecology-center' ||
-    raw === 'central-park-winter-birding'
+  return typeof raw === 'string' && Object.prototype.hasOwnProperty.call(INITIAL_DATA_SOURCES, raw)
     ? raw
     : undefined;
 }
@@ -183,272 +174,96 @@ async function runBackendPipeline(options?: {
 
     let nextEvents = [...memoryCache.events];
 
-    const pullGreenThumb = !targetSourceId || targetSourceId === 'greenthumb-opendata';
-    const pullPublicParks = !targetSourceId || targetSourceId === 'nycparks-opendata';
-    const pullPermittedParks = !targetSourceId || targetSourceId === 'nycparks-permits-opendata';
-    const pullHarlemGrown = !targetSourceId || targetSourceId === 'harlem-grown';
-    const pullVanCortlandt = !targetSourceId || targetSourceId === 'van-cortlandt-alliance';
-    const pullLesEcology = !targetSourceId || targetSourceId === 'les-ecology-center';
-    const pullCentralParkBirding = !targetSourceId || targetSourceId === 'central-park-winter-birding';
+    const targetedRunners = FEED_RUNNERS.filter(
+      (runner) => !targetSourceId || runner.id === targetSourceId
+    );
+    const phaseOneRunners = targetedRunners.filter((r) => !r.deduplicateAgainstPublicParks);
+    const phaseTwoRunners = targetedRunners.filter((r) => r.deduplicateAgainstPublicParks);
 
-    // Pull GreenThumb, Public 14-day Events, Harlem Grown, Van Cortlandt, LES Ecology Center, and Central Park Birding in parallel first
-    const [
-      gtResult,
-      publicParksResult,
-      harlemGrownResult,
-      vanCortlandtResult,
-      lesEcologyResult,
-      centralParkBirdingResult,
-    ] = await Promise.allSettled([
-      pullGreenThumb ? fetchGreenThumbGardens({ batchSize }) : Promise.resolve(null),
-      pullPublicParks ? fetchNYCParksPublicEvents({ batchSize }) : Promise.resolve(null),
-      pullHarlemGrown ? fetchHarlemGrownEvents() : Promise.resolve(null),
-      pullVanCortlandt ? fetchVanCortlandtEvents({ batchSize }) : Promise.resolve(null),
-      pullLesEcology ? fetchLesEcologyEvents({ batchSize }) : Promise.resolve(null),
-      pullCentralParkBirding ? fetchCentralParkWinterBirdingEvents({ batchSize }) : Promise.resolve(null),
-    ]);
+    let failedCount = 0;
 
-    if (pullGreenThumb) {
-      const baseMeta = updatedSources['greenthumb-opendata'];
-      if (gtResult.status === 'fulfilled' && gtResult.value) {
-        nextEvents = [
-          ...nextEvents.filter((e) => e.dataSourceId !== 'greenthumb-opendata'),
-          ...gtResult.value.events,
-        ];
-        updatedSources['greenthumb-opendata'] = {
-          ...baseMeta,
-          status: 'synced',
-          lastPulledAt: nowFriendly,
-          recordCount: gtResult.value.events.length,
-          statusMessage: `Shared server cache: ${gtResult.value.events.length} community gardens`,
-          sourceLastUpdated: gtResult.value.lastModifiedHeader
-            ? formatDateToFriendly(gtResult.value.lastModifiedHeader)
-            : baseMeta.sourceLastUpdated,
-        };
-      } else if (gtResult.status === 'rejected') {
-        updatedSources['greenthumb-opendata'] = {
-          ...baseMeta,
-          status: 'error',
-          statusMessage: gtResult.reason?.message || 'Failed to sync GreenThumb OpenData',
+    const applySettledRunners = (
+      runners: FeedRunnerConfig[],
+      settled: PromiseSettledResult<FeedPullResult>[],
+      existingPublicEvents?: NatureEvent[]
+    ) => {
+      runners.forEach((runner, idx) => {
+        const result = settled[idx];
+        const baseMeta = updatedSources[runner.id];
+        if (!baseMeta) return;
+
+        if (result.status === 'fulfilled') {
+          const events =
+            runner.deduplicateAgainstPublicParks && existingPublicEvents
+              ? deduplicatePermittedAgainstPublic(existingPublicEvents, result.value.events)
+              : result.value.events;
+
+          nextEvents = [...nextEvents.filter((e) => e.dataSourceId !== runner.id), ...events];
+          updatedSources[runner.id] = {
+            ...baseMeta,
+            status: 'synced',
+            lastPulledAt: nowFriendly,
+            recordCount: events.length,
+            statusMessage: `Shared server cache: ${events.length} records`,
+            sourceLastUpdated: result.value.lastModifiedHeader
+              ? formatDateToFriendly(result.value.lastModifiedHeader)
+              : baseMeta.sourceLastUpdated,
+          };
+        } else {
+          failedCount += 1;
+          updatedSources[runner.id] = {
+            ...baseMeta,
+            status: 'error',
+            statusMessage:
+              result.reason instanceof Error
+                ? result.reason.message
+                : `Failed to sync ${baseMeta.shortName || runner.id}`,
+          };
+        }
+      });
+    };
+
+    if (phaseOneRunners.length > 0) {
+      const phaseOneSettled = await Promise.allSettled(
+        phaseOneRunners.map((runner) => runner.fetcher({ batchSize }))
+      );
+      applySettledRunners(phaseOneRunners, phaseOneSettled);
+    }
+
+    const currentPublicEvents = nextEvents.filter(
+      (e) => e.dataSourceId === PUBLIC_PARKS_SOURCE_ID
+    );
+
+    if (phaseTwoRunners.length > 0) {
+      const phaseTwoSettled = await Promise.allSettled(
+        phaseTwoRunners.map((runner) =>
+          runner.fetcher({ batchSize, existingPublicEvents: currentPublicEvents })
+        )
+      );
+      applySettledRunners(phaseTwoRunners, phaseTwoSettled, currentPublicEvents);
+    }
+
+    // If only public parks events were refreshed, re-deduplicate cached dependent feeds
+    const refreshedPublicParks = phaseOneRunners.some((r) => r.id === PUBLIC_PARKS_SOURCE_ID);
+    if (refreshedPublicParks) {
+      for (const runner of FEED_RUNNERS) {
+        if (!runner.deduplicateAgainstPublicParks) continue;
+        if (phaseTwoRunners.some((p2) => p2.id === runner.id)) continue;
+
+        const existingForFeed = nextEvents.filter((e) => e.dataSourceId === runner.id);
+        if (existingForFeed.length === 0) continue;
+
+        const deduped = deduplicatePermittedAgainstPublic(currentPublicEvents, existingForFeed);
+        nextEvents = [...nextEvents.filter((e) => e.dataSourceId !== runner.id), ...deduped];
+        updatedSources[runner.id] = {
+          ...updatedSources[runner.id],
+          recordCount: deduped.length,
         };
       }
     }
 
-    if (pullPublicParks) {
-      const baseMeta = updatedSources['nycparks-opendata'];
-      if (publicParksResult.status === 'fulfilled' && publicParksResult.value) {
-        nextEvents = [
-          ...nextEvents.filter((e) => e.dataSourceId !== 'nycparks-opendata'),
-          ...publicParksResult.value.events,
-        ];
-        updatedSources['nycparks-opendata'] = {
-          ...baseMeta,
-          status: 'synced',
-          lastPulledAt: nowFriendly,
-          recordCount: publicParksResult.value.events.length,
-          statusMessage: `Shared server cache: ${publicParksResult.value.events.length} public events`,
-          sourceLastUpdated: publicParksResult.value.lastModifiedHeader
-            ? formatDateToFriendly(publicParksResult.value.lastModifiedHeader)
-            : baseMeta.sourceLastUpdated,
-        };
-      } else if (publicParksResult.status === 'rejected') {
-        updatedSources['nycparks-opendata'] = {
-          ...baseMeta,
-          status: 'error',
-          statusMessage: publicParksResult.reason?.message || 'Failed to sync NYC Parks Public Events',
-        };
-      }
-    }
-
-    const currentPublicEvents = nextEvents.filter((e) => e.dataSourceId === 'nycparks-opendata');
-
-    let permitsFailed = false;
-    if (pullPermittedParks) {
-      const baseMeta = updatedSources['nycparks-permits-opendata'];
-      try {
-        const permitsRes = await fetchNYCParksPermittedEvents({
-          batchSize,
-          existingPublicEvents: currentPublicEvents,
-        });
-        nextEvents = [
-          ...nextEvents.filter((e) => e.dataSourceId !== 'nycparks-permits-opendata'),
-          ...permitsRes.events,
-        ];
-        updatedSources['nycparks-permits-opendata'] = {
-          ...baseMeta,
-          status: 'synced',
-          lastPulledAt: nowFriendly,
-          recordCount: permitsRes.events.length,
-          statusMessage: `Shared server cache: ${permitsRes.events.length} permitted events (deduplicated against public calendar)`,
-          sourceLastUpdated: permitsRes.lastModifiedHeader
-            ? formatDateToFriendly(permitsRes.lastModifiedHeader)
-            : baseMeta.sourceLastUpdated,
-        };
-      } catch (err: unknown) {
-        permitsFailed = true;
-        const message = err instanceof Error ? err.message : 'Failed to sync NYC Parks Permitted Events';
-        updatedSources['nycparks-permits-opendata'] = {
-          ...baseMeta,
-          status: 'error',
-          statusMessage: message,
-        };
-      }
-    } else if (pullPublicParks) {
-      // Ensure existing permitted events do not duplicate newly fetched public events
-      const existingPermits = nextEvents.filter((e) => e.dataSourceId === 'nycparks-permits-opendata');
-      const dedupedPermits = deduplicatePermittedAgainstPublic(currentPublicEvents, existingPermits);
-      nextEvents = [
-        ...nextEvents.filter((e) => e.dataSourceId !== 'nycparks-permits-opendata'),
-        ...dedupedPermits,
-      ];
-      updatedSources['nycparks-permits-opendata'] = {
-        ...updatedSources['nycparks-permits-opendata'],
-        recordCount: dedupedPermits.length,
-      };
-    }
-
-    if (pullHarlemGrown) {
-      const baseMeta = updatedSources['harlem-grown'];
-      if (harlemGrownResult.status === 'fulfilled' && harlemGrownResult.value) {
-        nextEvents = [
-          ...nextEvents.filter((e) => e.dataSourceId !== 'harlem-grown'),
-          ...harlemGrownResult.value.events,
-        ];
-        updatedSources['harlem-grown'] = {
-          ...baseMeta,
-          status: 'synced',
-          lastPulledAt: nowFriendly,
-          recordCount: harlemGrownResult.value.events.length,
-          statusMessage: `Shared server cache: ${harlemGrownResult.value.events.length} Harlem Grown shifts & events`,
-          sourceLastUpdated: harlemGrownResult.value.lastModifiedHeader
-            ? formatDateToFriendly(harlemGrownResult.value.lastModifiedHeader)
-            : baseMeta.sourceLastUpdated,
-        };
-      } else if (harlemGrownResult.status === 'rejected') {
-        updatedSources['harlem-grown'] = {
-          ...baseMeta,
-          status: 'error',
-          statusMessage: harlemGrownResult.reason?.message || 'Failed to sync Harlem Grown events',
-        };
-      }
-    }
-
-    if (pullVanCortlandt) {
-      const baseMeta = updatedSources['van-cortlandt-alliance'];
-      if (vanCortlandtResult.status === 'fulfilled' && vanCortlandtResult.value) {
-        const dedupedVcpa = deduplicatePermittedAgainstPublic(
-          currentPublicEvents,
-          vanCortlandtResult.value.events
-        );
-        nextEvents = [
-          ...nextEvents.filter((e) => e.dataSourceId !== 'van-cortlandt-alliance'),
-          ...dedupedVcpa,
-        ];
-        updatedSources['van-cortlandt-alliance'] = {
-          ...baseMeta,
-          status: 'synced',
-          lastPulledAt: nowFriendly,
-          recordCount: dedupedVcpa.length,
-          statusMessage: `Shared server cache: ${dedupedVcpa.length} Van Cortlandt events (deduplicated against Parks feed)`,
-          sourceLastUpdated: vanCortlandtResult.value.lastModifiedHeader
-            ? formatDateToFriendly(vanCortlandtResult.value.lastModifiedHeader)
-            : baseMeta.sourceLastUpdated,
-        };
-      } else if (vanCortlandtResult.status === 'rejected') {
-        updatedSources['van-cortlandt-alliance'] = {
-          ...baseMeta,
-          status: 'error',
-          statusMessage: vanCortlandtResult.reason?.message || 'Failed to sync Van Cortlandt Park Alliance events',
-        };
-      }
-    } else if (pullPublicParks) {
-      const existingVcpa = nextEvents.filter((e) => e.dataSourceId === 'van-cortlandt-alliance');
-      if (existingVcpa.length > 0) {
-        const dedupedVcpa = deduplicatePermittedAgainstPublic(currentPublicEvents, existingVcpa);
-        nextEvents = [
-          ...nextEvents.filter((e) => e.dataSourceId !== 'van-cortlandt-alliance'),
-          ...dedupedVcpa,
-        ];
-        updatedSources['van-cortlandt-alliance'] = {
-          ...updatedSources['van-cortlandt-alliance'],
-          recordCount: dedupedVcpa.length,
-        };
-      }
-    }
-
-    if (pullLesEcology) {
-      const baseMeta = updatedSources['les-ecology-center'];
-      if (lesEcologyResult.status === 'fulfilled' && lesEcologyResult.value) {
-        nextEvents = [
-          ...nextEvents.filter((e) => e.dataSourceId !== 'les-ecology-center'),
-          ...lesEcologyResult.value.events,
-        ];
-        updatedSources['les-ecology-center'] = {
-          ...baseMeta,
-          status: 'synced',
-          lastPulledAt: nowFriendly,
-          recordCount: lesEcologyResult.value.events.length,
-          statusMessage: `Shared server cache: ${lesEcologyResult.value.events.length} LES Ecology Center events`,
-          sourceLastUpdated: lesEcologyResult.value.lastModifiedHeader
-            ? formatDateToFriendly(lesEcologyResult.value.lastModifiedHeader)
-            : baseMeta.sourceLastUpdated,
-        };
-      } else if (lesEcologyResult.status === 'rejected') {
-        updatedSources['les-ecology-center'] = {
-          ...baseMeta,
-          status: 'error',
-          statusMessage:
-            lesEcologyResult.reason?.message || 'Failed to sync LES Ecology Center events',
-        };
-      }
-    }
-
-    if (pullCentralParkBirding) {
-      const baseMeta = updatedSources['central-park-winter-birding'];
-      if (centralParkBirdingResult.status === 'fulfilled' && centralParkBirdingResult.value) {
-        nextEvents = [
-          ...nextEvents.filter((e) => e.dataSourceId !== 'central-park-winter-birding'),
-          ...centralParkBirdingResult.value.events,
-        ];
-        updatedSources['central-park-winter-birding'] = {
-          ...baseMeta,
-          status: 'synced',
-          lastPulledAt: nowFriendly,
-          recordCount: centralParkBirdingResult.value.events.length,
-          statusMessage: `Shared server cache: ${centralParkBirdingResult.value.events.length} Central Park Winter Birding sessions`,
-          sourceLastUpdated: centralParkBirdingResult.value.lastModifiedHeader
-            ? formatDateToFriendly(centralParkBirdingResult.value.lastModifiedHeader)
-            : baseMeta.sourceLastUpdated,
-        };
-      } else if (centralParkBirdingResult.status === 'rejected') {
-        updatedSources['central-park-winter-birding'] = {
-          ...baseMeta,
-          status: 'error',
-          statusMessage:
-            centralParkBirdingResult.reason?.message ||
-            'Failed to sync Central Park Winter Birding sessions',
-        };
-      }
-    }
-
-    const gtFailed = pullGreenThumb && gtResult.status === 'rejected';
-    const publicFailed = pullPublicParks && publicParksResult.status === 'rejected';
-    const hgFailed = pullHarlemGrown && harlemGrownResult.status === 'rejected';
-    const vcpaFailed = pullVanCortlandt && vanCortlandtResult.status === 'rejected';
-    const lesFailed = pullLesEcology && lesEcologyResult.status === 'rejected';
-    const cpcFailed = pullCentralParkBirding && centralParkBirdingResult.status === 'rejected';
-    if (
-      (pullGreenThumb ? gtFailed : true) &&
-      (pullPublicParks ? publicFailed : true) &&
-      (pullPermittedParks ? permitsFailed : true) &&
-      (pullHarlemGrown ? hgFailed : true) &&
-      (pullVanCortlandt ? vcpaFailed : true) &&
-      (pullLesEcology ? lesFailed : true) &&
-      (pullCentralParkBirding ? cpcFailed : true)
-    ) {
-      if (memoryCache.events.length === 0) {
-        throw new Error('Failed to pull live data from NYC OpenData and nonprofit endpoints.');
-      }
+    if (failedCount === targetedRunners.length && memoryCache.events.length === 0) {
+      throw new Error('Failed to pull live data from NYC OpenData and nonprofit endpoints.');
     }
 
     const updatedCache: SharedCacheFile = {

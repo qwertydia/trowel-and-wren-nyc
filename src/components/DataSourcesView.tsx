@@ -228,12 +228,9 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
                         <span className="text-[11px] font-semibold text-emerald-900 bg-emerald-100/80 px-2 py-0.5 rounded border border-emerald-300/60 flex items-center gap-1">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
                           <span>
-                            {source.id === 'harlem-grown' ||
-                            source.id === 'van-cortlandt-alliance' ||
-                            source.id === 'les-ecology-center' ||
-                            source.id === 'central-park-winter-birding'
-                              ? 'Live Nonprofit Feed (JSON)'
-                              : 'Live NYC OpenData (SODA 2.0)'}
+                            {source.datasetId
+                              ? 'Live NYC OpenData (SODA 2.0)'
+                              : 'Live Nonprofit Feed (JSON)'}
                           </span>
                         </span>
                       )}

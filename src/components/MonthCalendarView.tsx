@@ -28,7 +28,6 @@ const WEEKDAY_HEADERS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const LOCATION_DOT_COLORS: Record<LocationType, string> = {
   'Public Park': '#15803d',
   'Community Garden': '#d97706',
-  'Botanical Garden': '#0d9488',
   'Urban Farm': '#65a30d',
   'Rooftop Farm': '#16a34a',
   'Hydroponic or Aquaponic Farm': '#0284c7',

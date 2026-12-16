@@ -12,7 +12,6 @@ export type ActivityType =
 export type LocationType = 
   | 'Public Park' 
   | 'Community Garden' 
-  | 'Botanical Garden' 
   | 'Urban Farm'
   | 'Rooftop Farm'
   | 'Hydroponic or Aquaponic Farm' 

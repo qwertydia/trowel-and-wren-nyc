@@ -53,7 +53,6 @@ const TILE_LAYERS: Record<
 const LOCATION_COLORS: Record<LocationType, { bg: string; border: string; text: string }> = {
   'Public Park': { bg: '#15803d', border: '#14532d', text: '#dcfce7' },
   'Community Garden': { bg: '#d97706', border: '#b45309', text: '#fef3c7' },
-  'Botanical Garden': { bg: '#0d9488', border: '#0f766e', text: '#ccfbf1' },
   'Urban Farm': { bg: '#65a30d', border: '#4d7c0f', text: '#ecfccb' },
   'Rooftop Farm': { bg: '#16a34a', border: '#15803d', text: '#dcfce7' },
   'Hydroponic or Aquaponic Farm': { bg: '#0284c7', border: '#0369a1', text: '#e0f2fe' },

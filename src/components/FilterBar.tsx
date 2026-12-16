@@ -52,7 +52,6 @@ const ACTIVITY_TYPES: ActivityType[] = [
 const LOCATION_TYPES: LocationType[] = [
   'Public Park',
   'Community Garden',
-  'Botanical Garden',
   'Urban Farm',
   'Rooftop Farm',
   'Hydroponic or Aquaponic Farm',

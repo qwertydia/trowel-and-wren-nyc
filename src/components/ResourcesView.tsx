@@ -43,7 +43,7 @@ interface BoroughOrgGroup {
   }[];
 }
 
-const DATA_FEED_RESOURCES: ResourceItem[] = [
+const NYC_OPEN_DATA_RESOURCES: ResourceItem[] = [
   {
     name: 'NYC Parks GreenThumb Garden Info (p78i-pat6)',
     description:
@@ -80,6 +80,9 @@ const DATA_FEED_RESOURCES: ResourceItem[] = [
     secondaryLabel: 'SODA JSON Feed',
     categoryLabel: 'Live OpenData API',
   },
+];
+
+const OTHER_ORGS_FEED_RESOURCES: ResourceItem[] = [
   {
     name: 'Harlem Grown VolunteerHub API Feed',
     description:
@@ -112,29 +115,17 @@ const DATA_FEED_RESOURCES: ResourceItem[] = [
 
 const MUNICIPAL_PORTAL_RESOURCES: ResourceItem[] = [
   {
-    name: 'NYC Open Data Portal',
-    description: 'Download raw municipal datasets (CSV, JSON, or GIS shapefiles) or explore thousands of other city datasets for research or personal projects.',
-    url: 'https://opendata.cityofnewyork.us',
-    categoryLabel: 'Municipal Portal',
-  },
-  {
-    name: 'NYC Parks GreenThumb Community Gardens',
-    description: 'View the official municipal directory of all 500+ community gardens, borough garden maps, and gardener grants.',
-    url: 'https://www.nycgovparks.org/greenthumb/community-gardens',
-    categoryLabel: 'Municipal Portal',
-  },
-  {
-    name: 'NYC Parks Community Garden Events',
-    description: 'Browse the official NYC Parks calendar for GreenThumb workshops, composting classes, and seasonal gardener gatherings.',
-    url: 'https://www.nycgovparks.org/events/community-gardens',
-    categoryLabel: 'Municipal Portal',
-  },
-  {
     name: 'NYC Department of Parks & Recreation',
     description: 'Sign up for general park stewardship programs (tree pruning, shoreline cleanups, Urban Park Rangers) outside of community gardens.',
     url: 'https://www.nycgovparks.org/opportunities/volunteer',
     secondaryUrl: 'https://www.nycgovparks.org',
     secondaryLabel: 'Main Site',
+    categoryLabel: 'Municipal Agency',
+  },
+  {
+    name: 'NYC Parks GreenThumb',
+    description: 'Explore the official NYC Parks GreenThumb program home for community garden grants, workshops, and gardener resources across all five boroughs.',
+    url: 'https://www.nycgovparks.org/greenthumb',
     categoryLabel: 'Municipal Agency',
   },
   {
@@ -225,13 +216,23 @@ const BOROUGH_ORGANIZATION_GROUPS: BoroughOrgGroup[] = [
         description: 'Community garden workshops, urban agriculture technical assistance, and neighborhood compost outreach across the Bronx.',
         url: 'https://www.nybg.org/gardens/bronx-green-up/events/',
       },
+      {
+        name: 'Wave Hill',
+        description: 'Public garden and cultural center offering public horticulture volunteering and landscape stewardship in the Bronx.',
+        url: 'https://www.wavehill.org/volunteer-at-wave-hill',
+      },
     ],
   },
   {
     borough: 'Brooklyn',
-    subtitle: 'Parkland stewardship, maritime heritage & waterfront resiliency',
+    subtitle: 'Parkland stewardship, botanical gardens & waterfront resiliency',
     icon: <MapPin className="w-4 h-4 text-emerald-800" />,
     organizations: [
+      {
+        name: 'Brooklyn Botanic Garden',
+        description: 'World-renowned botanic garden offering volunteer horticulture, visitor engagement, and seasonal garden stewardship in Brooklyn.',
+        url: 'https://www.bbg.org/support/volunteer',
+      },
       {
         name: 'Prospect Park Alliance',
         description: 'Woodland restoration, landscape care, park cleanups, and volunteer corps opportunities in Brooklyn’s Prospect Park.',
@@ -288,7 +289,8 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
     );
   };
 
-  const filteredFeeds = useMemo(() => filterList(DATA_FEED_RESOURCES), [searchQuery]);
+  const filteredOpenData = useMemo(() => filterList(NYC_OPEN_DATA_RESOURCES), [searchQuery]);
+  const filteredOtherOrgs = useMemo(() => filterList(OTHER_ORGS_FEED_RESOURCES), [searchQuery]);
   const filteredPortals = useMemo(() => filterList(MUNICIPAL_PORTAL_RESOURCES), [searchQuery]);
 
   const filteredGroups = useMemo(() => {
@@ -455,7 +457,7 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
           <Database className="w-4 h-4 text-emerald-800" />
           <span>Data Feeds & Municipal APIs</span>
           <span className="text-[10px] font-mono bg-stone-200 text-stone-700 px-1.5 py-0.5 rounded-full ml-1">
-            {filteredFeeds.length}
+            {filteredOpenData.length + filteredOtherOrgs.length}
           </span>
         </button>
       </div>
@@ -465,7 +467,7 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
         {activeTab === 'portals' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between text-xs text-stone-500">
-              <span>Municipal directories, open data catalogs & civic volunteer hubs</span>
+              <span>Official city directories & volunteer hubs</span>
             </div>
             {renderSectionCards(filteredPortals)}
           </div>
@@ -474,7 +476,28 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
         {activeTab === 'organizations' && (
           <div className="space-y-5">
             <div className="flex items-center justify-between text-xs text-stone-500">
-              <span>There are a lot more opportunites that we couldn't fit on this calendar! Here are Curated park conservancies, trusts & environmental organizations clustered by borough.</span>
+              <span>There are a lot more opportunities that we couldn't fit on our calendar! Here is a curated list of park conservancies & environmental organizations grouped by borough.</span>
+            </div>
+
+            {/* Borough Anchor Jump Bar */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+              <span className="text-stone-400 font-medium whitespace-nowrap">Jump to borough:</span>
+              {BOROUGH_ORGANIZATION_GROUPS.map((group) => {
+                const slug = group.borough.toLowerCase().replace(/[^a-z]/g, '-');
+                return (
+                  <a
+                    key={group.borough}
+                    href={`#org-${slug}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      document.getElementById(`org-${slug}`)?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="px-2.5 py-1 bg-white hover:bg-stone-100 text-stone-700 font-medium rounded border border-stone-200 whitespace-nowrap shadow-2xs transition-colors"
+                  >
+                    {group.borough}
+                  </a>
+                );
+              })}
             </div>
 
             {filteredGroups.length === 0 ? (
@@ -490,60 +513,64 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
                 </button>
               </div>
             ) : (
-              filteredGroups.map((group) => (
-                <div
-                  key={group.borough}
-                  className="bg-white border border-stone-200 rounded-lg p-5 space-y-3.5 shadow-2xs"
-                >
-                  <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className="p-1.5 bg-emerald-50 rounded-md">{group.icon}</div>
-                      <div>
-                        <h3 className="text-sm font-serif font-bold text-stone-900">{group.borough}</h3>
-                        <p className="text-xs text-stone-500">{group.subtitle}</p>
-                      </div>
-                    </div>
-                    <span className="text-xs font-mono font-medium bg-stone-100 text-stone-600 px-2.5 py-1 rounded-full">
-                      {group.organizations.length} {group.organizations.length === 1 ? 'org' : 'orgs'}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {group.organizations.map((org) => (
-                      <div
-                        key={`${org.name}-${org.url}`}
-                        className="bg-stone-50/70 border border-stone-200/80 hover:border-emerald-700/40 rounded-md p-3.5 flex flex-col justify-between gap-2 transition-colors"
-                      >
-                        <div className="space-y-2">
-                          <h4 className="font-serif font-bold text-stone-900 text-sm leading-snug">
-                            {org.name}
-                          </h4>
-                          <div className="text-xs">
-                            <a
-                              href={org.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-emerald-800 hover:text-emerald-950 font-semibold inline-flex items-center gap-1 hover:underline"
-                            >
-                              <span>Visit Portal</span>
-                              <ExternalLink className="w-3 h-3 shrink-0" />
-                            </a>
-                          </div>
-                          <p className="text-xs text-stone-600 leading-relaxed pt-1">{org.description}</p>
+              filteredGroups.map((group) => {
+                const slug = group.borough.toLowerCase().replace(/[^a-z]/g, '-');
+                return (
+                  <div
+                    key={group.borough}
+                    id={`org-${slug}`}
+                    className="bg-white border border-stone-200 rounded-lg p-5 space-y-3.5 shadow-2xs scroll-mt-24"
+                  >
+                    <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+                      <div className="flex items-center gap-2.5">
+                        <div className="p-1.5 bg-emerald-50 rounded-md">{group.icon}</div>
+                        <div>
+                          <h3 className="text-sm font-serif font-bold text-stone-900">{group.borough}</h3>
+                          <p className="text-xs text-stone-500">{group.subtitle}</p>
                         </div>
                       </div>
-                    ))}
+                      <span className="text-xs font-mono font-medium bg-stone-100 text-stone-600 px-2.5 py-1 rounded-full">
+                        {group.organizations.length} {group.organizations.length === 1 ? 'org' : 'orgs'}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {group.organizations.map((org) => (
+                        <div
+                          key={`${org.name}-${org.url}`}
+                          className="bg-stone-50/70 border border-stone-200/80 hover:border-emerald-700/40 rounded-md p-3.5 flex flex-col justify-between gap-2 transition-colors"
+                        >
+                          <div className="space-y-2">
+                            <h4 className="font-serif font-bold text-stone-900 text-sm leading-snug">
+                              {org.name}
+                            </h4>
+                            <div className="text-xs">
+                              <a
+                                href={org.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-emerald-800 hover:text-emerald-950 font-semibold inline-flex items-center gap-1 hover:underline"
+                              >
+                                <span>Visit Portal</span>
+                                <ExternalLink className="w-3 h-3 shrink-0" />
+                              </a>
+                            </div>
+                            <p className="text-xs text-stone-600 leading-relaxed pt-1">{org.description}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         )}
 
         {activeTab === 'feeds' && (
-          <div className="space-y-4">
+          <div className="space-y-6">
             <div className="flex items-center justify-between text-xs text-stone-500 flex-wrap gap-3">
-              <span>Data sources that were used to to populate this app</span>
+              <span>Data sources that were used to populate this app</span>
               {onOpenDataSourcesTab && (
                 <button
                   type="button"
@@ -555,7 +582,23 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
                 </button>
               )}
             </div>
-            {renderSectionCards(filteredFeeds)}
+
+            <div className="space-y-4">
+              <h3 className="font-serif font-bold text-stone-900 text-sm border-b border-stone-200 pb-2">
+                NYC Open Data
+              </h3>
+              <p className="text-xs text-stone-600 leading-relaxed">
+                Live API feeds and datasets are from the official NYC Open Data portal (<a href="https://www.nyc.gov/opendata" target="_blank" rel="noopener noreferrer" className="text-emerald-800 font-semibold hover:underline">www.nyc.gov/opendata</a>).
+              </p>
+              {renderSectionCards(filteredOpenData)}
+            </div>
+
+            <div className="space-y-4 pt-2">
+              <h3 className="font-serif font-bold text-stone-900 text-sm border-b border-stone-200 pb-2">
+                Data from Other Orgs
+              </h3>
+              {renderSectionCards(filteredOtherOrgs)}
+            </div>
           </div>
         )}
       </div>

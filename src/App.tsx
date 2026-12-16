@@ -353,6 +353,7 @@ export default function App() {
                     availableOrgs={availableOrgs}
                     totalResultsCount={filteredEvents.length}
                     currentHubName={currentHub.name}
+                    events={events}
                   />
                 </section>
               </>

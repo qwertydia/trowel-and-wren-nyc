@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Search,
   Filter,
@@ -21,12 +21,14 @@ import {
   RegistrationType,
   FilterState,
   DayOfWeek,
+  NatureEvent,
 } from '../types/natureEvents';
 import {
   ALL_DAYS_OF_WEEK,
   DAY_OF_WEEK_SHORT,
   formatHourDisplay,
   isGreenThumbSeason,
+  getEventDaysOfWeek,
 } from '../utils/eventTimeFilters';
 import { TransitSelector } from './TransitSelector';
 
@@ -37,6 +39,7 @@ interface FilterBarProps {
   availableOrgs: string[];
   totalResultsCount: number;
   currentHubName?: string;
+  events?: NatureEvent[];
 }
 
 const ACTIVITY_TYPES: ActivityType[] = [
@@ -81,8 +84,84 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   availableOrgs,
   totalResultsCount,
   currentHubName = 'Union Square',
+  events = [],
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
+
+  // Compute counts of events matching each individual filter option
+  const {
+    activityCounts,
+    locationCounts,
+    recurrenceCounts,
+    registrationCounts,
+    orgCounts,
+    dataSourceCounts,
+    nonprofitCount,
+    dayCounts,
+    weekendCount,
+    weekdayCount,
+  } = useMemo(() => {
+    const act: Record<string, number> = {};
+    const loc: Record<string, number> = {};
+    const rec: Record<string, number> = {};
+    const reg: Record<string, number> = {};
+    const org: Record<string, number> = {};
+    const src: Record<string, number> = {};
+    const dayMap: Record<string, number> = {};
+    let nonprofit = 0;
+    let weekend = 0;
+    let weekday = 0;
+
+    events.forEach((evt) => {
+      if (evt.activityType) {
+        act[evt.activityType] = (act[evt.activityType] || 0) + 1;
+      }
+      if (evt.locationType) {
+        loc[evt.locationType] = (loc[evt.locationType] || 0) + 1;
+      }
+      if (evt.recurrence) {
+        rec[evt.recurrence] = (rec[evt.recurrence] || 0) + 1;
+      }
+      if (evt.registrationType) {
+        reg[evt.registrationType] = (reg[evt.registrationType] || 0) + 1;
+      }
+      if (evt.orgName) {
+        org[evt.orgName] = (org[evt.orgName] || 0) + 1;
+      }
+      if (evt.isNonprofit) {
+        nonprofit++;
+      }
+      const srcId = evt.dataSourceId || 'other';
+      src[srcId] = (src[srcId] || 0) + 1;
+
+      const days = getEventDaysOfWeek(evt);
+      let hasWeekend = false;
+      let hasWeekday = false;
+      days.forEach((d) => {
+        dayMap[d] = (dayMap[d] || 0) + 1;
+        if (d === 'Saturday' || d === 'Sunday') {
+          hasWeekend = true;
+        } else {
+          hasWeekday = true;
+        }
+      });
+      if (hasWeekend) weekend++;
+      if (hasWeekday) weekday++;
+    });
+
+    return {
+      activityCounts: act,
+      locationCounts: loc,
+      recurrenceCounts: rec,
+      registrationCounts: reg,
+      orgCounts: org,
+      dataSourceCounts: src,
+      nonprofitCount: nonprofit,
+      dayCounts: dayMap,
+      weekendCount: weekend,
+      weekdayCount: weekday,
+    };
+  }, [events]);
 
   // Check if Day of Week filter is active (not all days)
   const isDayFilterActive =
@@ -330,7 +409,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                         : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
                     }`}
                   >
-                    All Days
+                    All Days ({events.length})
                   </button>
                   <button
                     type="button"
@@ -343,7 +422,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                         : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
                     }`}
                   >
-                    Weekends
+                    Weekends ({weekendCount})
                   </button>
                   <button
                     type="button"
@@ -356,7 +435,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                         : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
                     }`}
                   >
-                    Weekdays
+                    Weekdays ({weekdayCount})
                   </button>
                 </div>
 
@@ -371,8 +450,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                         key={day}
                         type="button"
                         onClick={() => handleToggleDay(day)}
-                        title={day}
-                        className={`py-1.5 text-center text-xs font-semibold rounded-md border transition-all cursor-pointer ${
+                        title={`${day}: ${dayCounts[day] || 0} events`}
+                        className={`py-1 text-center text-xs font-semibold rounded-md border transition-all cursor-pointer ${
                           isStrictlyFiltered
                             ? 'bg-[#1B3C2C] text-white border-[#1B3C2C] shadow-2xs'
                             : isDayFilterActive
@@ -380,7 +459,14 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                             : 'bg-white text-stone-800 border-stone-200 hover:border-emerald-700'
                         }`}
                       >
-                        {DAY_OF_WEEK_SHORT[day]}
+                        <div>{DAY_OF_WEEK_SHORT[day]}</div>
+                        <div
+                          className={`text-[10px] font-mono leading-tight ${
+                            isStrictlyFiltered ? 'text-emerald-100' : 'text-stone-400'
+                          }`}
+                        >
+                          ({dayCounts[day] || 0})
+                        </div>
                       </button>
                     );
                   })}
@@ -537,18 +623,24 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
                 {ACTIVITY_TYPES.map((act) => {
                   const checked = filters.activityTypes.includes(act);
+                  const count = activityCounts[act] || 0;
                   return (
                     <label
                       key={act}
-                      className="flex items-center gap-2 text-xs text-stone-700 hover:text-stone-900 cursor-pointer"
+                      className="flex items-center justify-between text-xs text-stone-700 hover:text-stone-900 cursor-pointer py-0.5"
                     >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => handleActivityToggle(act)}
-                        className="rounded-xs border-stone-300 text-emerald-800 focus:ring-emerald-700"
-                      />
-                      <span className="truncate">{act}</span>
+                      <div className="flex items-center gap-2 min-w-0 pr-1">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => handleActivityToggle(act)}
+                          className="rounded-xs border-stone-300 text-emerald-800 focus:ring-emerald-700 shrink-0"
+                        />
+                        <span className="truncate">{act}</span>
+                      </div>
+                      <span className="text-stone-400 font-mono text-[11px] shrink-0">
+                        ({count})
+                      </span>
                     </label>
                   );
                 })}
@@ -566,18 +658,24 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
                 {LOCATION_TYPES.map((loc) => {
                   const checked = filters.locationTypes.includes(loc);
+                  const count = locationCounts[loc] || 0;
                   return (
                     <label
                       key={loc}
-                      className="flex items-center gap-2 text-xs text-stone-700 hover:text-stone-900 cursor-pointer"
+                      className="flex items-center justify-between text-xs text-stone-700 hover:text-stone-900 cursor-pointer py-0.5"
                     >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => handleLocationToggle(loc)}
-                        className="rounded-xs border-stone-300 text-emerald-800 focus:ring-emerald-700"
-                      />
-                      <span className="truncate">{loc}</span>
+                      <div className="flex items-center gap-2 min-w-0 pr-1">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => handleLocationToggle(loc)}
+                          className="rounded-xs border-stone-300 text-emerald-800 focus:ring-emerald-700 shrink-0"
+                        />
+                        <span className="truncate">{loc}</span>
+                      </div>
+                      <span className="text-stone-400 font-mono text-[11px] shrink-0">
+                        ({count})
+                      </span>
                     </label>
                   );
                 })}
@@ -603,11 +701,14 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   }
                   className="w-full bg-stone-50 border border-stone-300 text-xs rounded-md px-2.5 py-1.5 text-stone-800 focus:ring-2 focus:ring-emerald-800 focus:outline-hidden"
                 >
-                  {RECURRENCES.map((r) => (
-                    <option key={r} value={r}>
-                      {r === 'All' ? 'All Frequencies' : r}
-                    </option>
-                  ))}
+                  {RECURRENCES.map((r) => {
+                    const count = r === 'All' ? events.length : recurrenceCounts[r] || 0;
+                    return (
+                      <option key={r} value={r}>
+                        {r === 'All' ? `All Frequencies (${count})` : `${r} (${count})`}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
 
@@ -618,18 +719,24 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 <div className="space-y-1.5">
                   {REGISTRATION_TYPES.map((reg) => {
                     const checked = filters.registrationTypes.includes(reg);
+                    const count = registrationCounts[reg] || 0;
                     return (
                       <label
                         key={reg}
-                        className="flex items-center gap-2 text-xs text-stone-700 hover:text-stone-900 cursor-pointer"
+                        className="flex items-center justify-between text-xs text-stone-700 hover:text-stone-900 cursor-pointer py-0.5"
                       >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => handleRegistrationToggle(reg)}
-                          className="rounded-xs border-stone-300 text-emerald-800 focus:ring-emerald-700"
-                        />
-                        <span>{reg}</span>
+                        <div className="flex items-center gap-2 min-w-0 pr-1">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => handleRegistrationToggle(reg)}
+                            className="rounded-xs border-stone-300 text-emerald-800 focus:ring-emerald-700 shrink-0"
+                          />
+                          <span className="truncate">{reg}</span>
+                        </div>
+                        <span className="text-stone-400 font-mono text-[11px] shrink-0">
+                          ({count})
+                        </span>
                       </label>
                     );
                   })}
@@ -653,25 +760,30 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   }
                   className="w-full bg-stone-50 border border-stone-300 text-xs rounded-md px-2.5 py-1.5 text-stone-800 focus:ring-2 focus:ring-emerald-800 focus:outline-hidden"
                 >
-                  <option value="">All Organizations & Parks</option>
+                  <option value="">All Organizations & Parks ({events.length})</option>
                   {availableOrgs.map((org) => (
                     <option key={org} value={org}>
-                      {org}
+                      {org} ({orgCounts[org] || 0})
                     </option>
                   ))}
                 </select>
 
                 <div className="pt-2">
-                  <label className="inline-flex items-center gap-2 text-xs text-stone-700 hover:text-stone-900 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={filters.nonprofitOnly}
-                      onChange={() =>
-                        onFilterChange({ ...filters, nonprofitOnly: !filters.nonprofitOnly })
-                      }
-                      className="rounded-xs border-stone-300 text-emerald-800 focus:ring-emerald-700"
-                    />
-                    <span>Only registered 501(c)(3) nonprofits</span>
+                  <label className="flex items-center justify-between text-xs text-stone-700 hover:text-stone-900 cursor-pointer">
+                    <div className="flex items-center gap-2 min-w-0 pr-1">
+                      <input
+                        type="checkbox"
+                        checked={filters.nonprofitOnly}
+                        onChange={() =>
+                          onFilterChange({ ...filters, nonprofitOnly: !filters.nonprofitOnly })
+                        }
+                        className="rounded-xs border-stone-300 text-emerald-800 focus:ring-emerald-700 shrink-0"
+                      />
+                      <span className="truncate">Only registered 501(c)(3) nonprofits</span>
+                    </div>
+                    <span className="text-stone-400 font-mono text-[11px] shrink-0">
+                      ({nonprofitCount})
+                    </span>
                   </label>
                 </div>
               </div>
@@ -690,15 +802,25 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   }
                   className="w-full bg-stone-50 border border-stone-300 text-xs rounded-md px-2.5 py-1.5 text-stone-800 focus:ring-2 focus:ring-emerald-800 focus:outline-hidden"
                 >
-                  <option value="all">All Sources (OpenData &amp; Nonprofits)</option>
+                  <option value="all">All Sources ({events.length})</option>
                   <option value="greenthumb-opendata">
-                    NYC Parks GreenThumb Gardens {!isGreenThumbSeason() ? '(Winter Recess until Apr 1)' : ''}
+                    NYC Parks GreenThumb Gardens ({dataSourceCounts['greenthumb-opendata'] || 0}) {!isGreenThumbSeason() ? '(Winter Recess until Apr 1)' : ''}
                   </option>
-                  <option value="nycparks-opendata">NYC Parks Public Events (14-Day)</option>
-                  <option value="nycparks-permits-opendata">NYC Parks Permitted Events (30-Day)</option>
-                  <option value="harlem-grown">Harlem Grown (Urban Farms)</option>
-                  <option value="van-cortlandt-alliance">Van Cortlandt Park Alliance</option>
-                  <option value="les-ecology-center">Lower East Side Ecology Center</option>
+                  <option value="nycparks-opendata">
+                    NYC Parks Public Events (14-Day) ({dataSourceCounts['nycparks-opendata'] || 0})
+                  </option>
+                  <option value="nycparks-permits-opendata">
+                    NYC Parks Permitted Events (30-Day) ({dataSourceCounts['nycparks-permits-opendata'] || 0})
+                  </option>
+                  <option value="harlem-grown">
+                    Harlem Grown (Urban Farms) ({dataSourceCounts['harlem-grown'] || 0})
+                  </option>
+                  <option value="van-cortlandt-alliance">
+                    Van Cortlandt Park Alliance ({dataSourceCounts['van-cortlandt-alliance'] || 0})
+                  </option>
+                  <option value="les-ecology-center">
+                    Lower East Side Ecology Center ({dataSourceCounts['les-ecology-center'] || 0})
+                  </option>
                 </select>
                 {filters.dataSourceFilter === 'greenthumb-opendata' && !isGreenThumbSeason() && (
                   <p className="mt-1.5 text-[11px] text-amber-800 bg-amber-50 border border-amber-200/80 rounded px-2 py-1 leading-snug">

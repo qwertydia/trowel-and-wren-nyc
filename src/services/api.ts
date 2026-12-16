@@ -16,6 +16,7 @@ export { fetchNYCParksPermittedEvents } from './feeds/nycParksPermitsFeed.ts';
 export { fetchHarlemGrownEvents } from './feeds/harlemGrownFeed.ts';
 export { fetchVanCortlandtEvents } from './feeds/vanCortlandtFeed.ts';
 export { fetchLesEcologyEvents } from './feeds/lesEcologyFeed.ts';
+export { fetchCentralParkWinterBirdingEvents } from './feeds/centralParkWinterBirdingFeed.ts';
 export {
   fetchSharedEventsCache,
   refreshSharedEventsCache,

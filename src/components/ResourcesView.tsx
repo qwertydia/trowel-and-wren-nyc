@@ -111,6 +111,15 @@ const OTHER_ORGS_FEED_RESOURCES: ResourceItem[] = [
     secondaryLabel: 'JSON Feed',
     categoryLabel: 'Live API Feed',
   },
+  {
+    name: 'Central Park Conservancy Winter Birding Tours Feed',
+    description:
+      'Live upcoming winter birding tour schedule starting at Belvedere Castle, pulled directly from Central Park Conservancy event instances and Ticketure ticketing.',
+    url: 'https://www.centralparknyc.org/activities/tours/winter-birding',
+    secondaryUrl: 'https://www.centralparknyc.org/eventInstances.json?eventId=2172567',
+    secondaryLabel: 'JSON Feed',
+    categoryLabel: 'Live API Feed',
+  },
 ];
 
 const MUNICIPAL_PORTAL_RESOURCES: ResourceItem[] = [

@@ -102,7 +102,8 @@ export function filterEvents(events: NatureEvent[], filters: FilterState): Natur
         filters.dataSourceFilter === 'nycparks-permits-opendata' ||
         filters.dataSourceFilter === 'harlem-grown' ||
         filters.dataSourceFilter === 'van-cortlandt-alliance' ||
-        filters.dataSourceFilter === 'les-ecology-center'
+        filters.dataSourceFilter === 'les-ecology-center' ||
+        filters.dataSourceFilter === 'central-park-winter-birding'
       ) {
         if (evt.dataSourceId !== filters.dataSourceFilter) {
           return false;

@@ -11,6 +11,7 @@ import {
   fetchHarlemGrownEvents,
   fetchVanCortlandtEvents,
   fetchLesEcologyEvents,
+  fetchCentralParkWinterBirdingEvents,
   deduplicatePermittedAgainstPublic,
   formatDateToFriendly,
 } from './src/services/dataSourceManager.ts';
@@ -66,13 +67,21 @@ function sanitizeSourceId(raw: unknown): string | undefined {
     raw === 'nycparks-permits-opendata' ||
     raw === 'harlem-grown' ||
     raw === 'van-cortlandt-alliance' ||
-    raw === 'les-ecology-center'
+    raw === 'les-ecology-center' ||
+    raw === 'central-park-winter-birding'
     ? raw
     : undefined;
 }
 
 function isCacheStale(cache: SharedCacheFile): boolean {
   if (!cache.lastSyncedAt || cache.events.length === 0) return true;
+  if (
+    Object.keys(INITIAL_DATA_SOURCES).some(
+      (id) => !cache.sources[id] || (cache.sources[id].status === 'idle' && !cache.sources[id].lastPulledAt)
+    )
+  ) {
+    return true;
+  }
   const syncedMs = Date.parse(cache.lastSyncedAt);
   if (Number.isNaN(syncedMs)) return true;
   return Date.now() - syncedMs >= REFRESH_INTERVAL_MS;
@@ -180,16 +189,24 @@ async function runBackendPipeline(options?: {
     const pullHarlemGrown = !targetSourceId || targetSourceId === 'harlem-grown';
     const pullVanCortlandt = !targetSourceId || targetSourceId === 'van-cortlandt-alliance';
     const pullLesEcology = !targetSourceId || targetSourceId === 'les-ecology-center';
+    const pullCentralParkBirding = !targetSourceId || targetSourceId === 'central-park-winter-birding';
 
-    // Pull GreenThumb, Public 14-day Events, Harlem Grown, Van Cortlandt, and LES Ecology Center in parallel first
-    const [gtResult, publicParksResult, harlemGrownResult, vanCortlandtResult, lesEcologyResult] =
-      await Promise.allSettled([
-        pullGreenThumb ? fetchGreenThumbGardens({ batchSize }) : Promise.resolve(null),
-        pullPublicParks ? fetchNYCParksPublicEvents({ batchSize }) : Promise.resolve(null),
-        pullHarlemGrown ? fetchHarlemGrownEvents() : Promise.resolve(null),
-        pullVanCortlandt ? fetchVanCortlandtEvents({ batchSize }) : Promise.resolve(null),
-        pullLesEcology ? fetchLesEcologyEvents({ batchSize }) : Promise.resolve(null),
-      ]);
+    // Pull GreenThumb, Public 14-day Events, Harlem Grown, Van Cortlandt, LES Ecology Center, and Central Park Birding in parallel first
+    const [
+      gtResult,
+      publicParksResult,
+      harlemGrownResult,
+      vanCortlandtResult,
+      lesEcologyResult,
+      centralParkBirdingResult,
+    ] = await Promise.allSettled([
+      pullGreenThumb ? fetchGreenThumbGardens({ batchSize }) : Promise.resolve(null),
+      pullPublicParks ? fetchNYCParksPublicEvents({ batchSize }) : Promise.resolve(null),
+      pullHarlemGrown ? fetchHarlemGrownEvents() : Promise.resolve(null),
+      pullVanCortlandt ? fetchVanCortlandtEvents({ batchSize }) : Promise.resolve(null),
+      pullLesEcology ? fetchLesEcologyEvents({ batchSize }) : Promise.resolve(null),
+      pullCentralParkBirding ? fetchCentralParkWinterBirdingEvents({ batchSize }) : Promise.resolve(null),
+    ]);
 
     if (pullGreenThumb) {
       const baseMeta = updatedSources['greenthumb-opendata'];
@@ -386,18 +403,48 @@ async function runBackendPipeline(options?: {
       }
     }
 
+    if (pullCentralParkBirding) {
+      const baseMeta = updatedSources['central-park-winter-birding'];
+      if (centralParkBirdingResult.status === 'fulfilled' && centralParkBirdingResult.value) {
+        nextEvents = [
+          ...nextEvents.filter((e) => e.dataSourceId !== 'central-park-winter-birding'),
+          ...centralParkBirdingResult.value.events,
+        ];
+        updatedSources['central-park-winter-birding'] = {
+          ...baseMeta,
+          status: 'synced',
+          lastPulledAt: nowFriendly,
+          recordCount: centralParkBirdingResult.value.events.length,
+          statusMessage: `Shared server cache: ${centralParkBirdingResult.value.events.length} Central Park Winter Birding sessions`,
+          sourceLastUpdated: centralParkBirdingResult.value.lastModifiedHeader
+            ? formatDateToFriendly(centralParkBirdingResult.value.lastModifiedHeader)
+            : baseMeta.sourceLastUpdated,
+        };
+      } else if (centralParkBirdingResult.status === 'rejected') {
+        updatedSources['central-park-winter-birding'] = {
+          ...baseMeta,
+          status: 'error',
+          statusMessage:
+            centralParkBirdingResult.reason?.message ||
+            'Failed to sync Central Park Winter Birding sessions',
+        };
+      }
+    }
+
     const gtFailed = pullGreenThumb && gtResult.status === 'rejected';
     const publicFailed = pullPublicParks && publicParksResult.status === 'rejected';
     const hgFailed = pullHarlemGrown && harlemGrownResult.status === 'rejected';
     const vcpaFailed = pullVanCortlandt && vanCortlandtResult.status === 'rejected';
     const lesFailed = pullLesEcology && lesEcologyResult.status === 'rejected';
+    const cpcFailed = pullCentralParkBirding && centralParkBirdingResult.status === 'rejected';
     if (
       (pullGreenThumb ? gtFailed : true) &&
       (pullPublicParks ? publicFailed : true) &&
       (pullPermittedParks ? permitsFailed : true) &&
       (pullHarlemGrown ? hgFailed : true) &&
       (pullVanCortlandt ? vcpaFailed : true) &&
-      (pullLesEcology ? lesFailed : true)
+      (pullLesEcology ? lesFailed : true) &&
+      (pullCentralParkBirding ? cpcFailed : true)
     ) {
       if (memoryCache.events.length === 0) {
         throw new Error('Failed to pull live data from NYC OpenData and nonprofit endpoints.');

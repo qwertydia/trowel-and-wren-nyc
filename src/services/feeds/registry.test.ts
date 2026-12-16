@@ -50,3 +50,15 @@ test('INITIAL_DATA_SOURCES registers Lower East Side Ecology Center metadata', (
     'https://www.lesecologycenter.org/wp-json/tribe/events/v1/events?categories=public-events-e-waste'
   );
 });
+
+test('INITIAL_DATA_SOURCES registers Central Park Conservancy Winter Birding metadata', () => {
+  const cpc = INITIAL_DATA_SOURCES['central-park-winter-birding'];
+  assert.ok(cpc, 'central-park-winter-birding source metadata exists');
+  assert.strictEqual(cpc.id, 'central-park-winter-birding');
+  assert.strictEqual(cpc.type, 'live_api');
+  assert.strictEqual(cpc.portalUrl, 'https://www.centralparknyc.org/activities/tours/winter-birding');
+  assert.strictEqual(
+    cpc.endpointUrl,
+    'https://www.centralparknyc.org/eventInstances.json?eventId=2172567'
+  );
+});

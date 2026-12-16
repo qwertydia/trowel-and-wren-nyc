@@ -8,6 +8,7 @@
  * when individual permit or event records omit coordinate pairs.
  */
 export const KNOWN_PARK_COORDS: Record<string, { lat: number; lng: number }> = {
+  'belvedere castle': { lat: 40.7794, lng: -73.9691 },
   'central park': { lat: 40.7829, lng: -73.9654 },
   'prospect park': { lat: 40.6602, lng: -73.969 },
   'van cortlandt park': { lat: 40.8972, lng: -73.8861 },

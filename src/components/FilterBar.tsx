@@ -925,6 +925,9 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   <option value="les-ecology-center">
                     Lower East Side Ecology Center ({dataSourceCounts['les-ecology-center'] || 0})
                   </option>
+                  <option value="central-park-winter-birding">
+                    Central Park Winter Birding Tours ({dataSourceCounts['central-park-winter-birding'] || 0})
+                  </option>
                 </select>
                 {filters.dataSourceFilter === 'greenthumb-opendata' && !isGreenThumbSeason() && (
                   <p className="mt-1.5 text-[11px] text-amber-800 bg-amber-50 border border-amber-200/80 rounded px-2 py-1 leading-snug">
@@ -955,6 +958,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               'harlem-grown': 'Harlem Grown',
               'van-cortlandt-alliance': 'Van Cortlandt Park Alliance',
               'les-ecology-center': 'LES Ecology Center',
+              'central-park-winter-birding': 'Central Park Winter Birding',
             };
 
             const items: { label: string; isKids?: boolean; onRemove?: () => void }[] = [];

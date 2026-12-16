@@ -79,6 +79,7 @@ function loadSavedFilters(): FilterState {
       'harlem-grown',
       'van-cortlandt-alliance',
       'les-ecology-center',
+      'central-park-winter-birding',
     ]);
     const dataSourceFilter =
       typeof parsed.dataSourceFilter === 'string' &&

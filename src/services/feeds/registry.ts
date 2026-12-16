@@ -124,7 +124,7 @@ export const INITIAL_DATA_SOURCES: Record<string, DataSourceMetadata> = {
     status: 'idle',
     statusMessage: 'Ready for on-demand pull from LES Ecology Center',
     updateFrequency: 'Live Calendar (6h Auto-Sync)',
-    description: 'Community composting workshops, street tree walks, Master Composter sessions, and citywide e-waste recycling events hosted by the Lower East Side Ecology Center.',
+    description: 'Community composting workshops, street tree walks, Master Composter sessions, and environmental education programs hosted by the Lower East Side Ecology Center.',
     fieldsUsed: ['id', 'title', 'url', 'description', 'start_date', 'end_date', 'all_day', 'categories', 'venue', 'cost', 'is_virtual'],
   },
 };

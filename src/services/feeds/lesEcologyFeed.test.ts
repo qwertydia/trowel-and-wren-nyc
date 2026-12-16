@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import { fetchLesEcologyEvents } from './lesEcologyFeed.ts';
 
-test('fetchLesEcologyEvents parses virtual panels, Eventbrite buttons, e-waste recycling, and boroughs', async () => {
+test('fetchLesEcologyEvents parses virtual panels, tree walks, and filters out e-waste recycling items', async () => {
   const originalFetch = globalThis.fetch;
   const now = new Date();
   const inTwoWeeks = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 14);
@@ -113,7 +113,8 @@ test('fetchLesEcologyEvents parses virtual panels, Eventbrite buttons, e-waste r
 
   try {
     const result = await fetchLesEcologyEvents();
-    assert.strictEqual(result.count, 3);
+    // Glen Oaks e-waste recycling item should be filtered out, leaving only the 2 nature/education events
+    assert.strictEqual(result.count, 2);
 
     const virtualPanel = result.events.find((e) => e.id === 'les-56256');
     assert.ok(virtualPanel);
@@ -123,12 +124,7 @@ test('fetchLesEcologyEvents parses virtual panels, Eventbrite buttons, e-waste r
     assert.strictEqual(virtualPanel.transitEstimates.union_sq.durationMinutes, 0);
 
     const recyclingEvent = result.events.find((e) => e.id === 'les-56057');
-    assert.ok(recyclingEvent);
-    assert.strictEqual(recyclingEvent.title, 'E-Waste Recycling: Glen Oaks');
-    assert.strictEqual(recyclingEvent.borough, 'Queens');
-    assert.strictEqual(recyclingEvent.locationType, 'Urban Farm');
-    assert.strictEqual(recyclingEvent.activityType, 'Volunteer Stewardship');
-    assert.strictEqual(recyclingEvent.registrationType, 'Drop-in (No RSVP)');
+    assert.strictEqual(recyclingEvent, undefined, 'E-waste recycling items should be filtered out');
 
     const treeWalk = result.events.find((e) => e.id === 'les-56263');
     assert.ok(treeWalk);

@@ -79,19 +79,36 @@ function resolveLesBorough(
   return 'Manhattan';
 }
 
+export function isLesEwasteEvent(
+  rawTitle: string,
+  catSlugs: string[],
+  catNamesList: string[],
+  description: string
+): boolean {
+  if (catSlugs.includes('community-recycling-events')) return true;
+  if (catNamesList.some((name) => /e-waste|electronic/i.test(name))) return true;
+  if (
+    /\b(e-waste|electronic\s*(?:waste|equipment|recycling)?|electronics\s*recycling)\b/i.test(
+      rawTitle
+    )
+  ) {
+    return true;
+  }
+  if (
+    /\b(e-waste|electronic\s+equipment)\b/i.test(description) &&
+    /\b(recycle|recycling|disposal|drop-?off|accepted)\b/i.test(description)
+  ) {
+    return true;
+  }
+  return false;
+}
+
 function resolveLesActivityType(
   rawTitle: string,
   catNames: string,
   catSlugs: string[]
 ): ActivityType {
   const lower = rawTitle.toLowerCase();
-
-  if (
-    catSlugs.includes('community-recycling-events') ||
-    /e-waste|electronic equipment|recycl/i.test(rawTitle)
-  ) {
-    return 'Volunteer Stewardship';
-  }
 
   if (/\b(tree walk|tree care|street tree|forest|arbor)\b/i.test(lower)) {
     return 'Tree Care & Forestry';
@@ -193,14 +210,15 @@ export async function fetchLesEcologyEvents(options: DynamicPullOptions = {}): P
         : [];
       const catNames = catNamesList.join(' | ');
 
-      const isRecyclingEvent = catSlugs.includes('community-recycling-events');
-      const title =
-        isRecyclingEvent && !/e-waste|recycl|electronic/i.test(rawTitle)
-          ? `E-Waste Recycling: ${rawTitle}`
-          : rawTitle;
-
       const rawDescription = String(ev.description || ev.excerpt || '');
       const cleanDesc = cleanFeedDescription(rawDescription);
+
+      // Filter out e-waste and electronics recycling items from the feed
+      if (isLesEwasteEvent(rawTitle, catSlugs, catNamesList, cleanDesc)) {
+        continue;
+      }
+
+      const title = rawTitle;
       const shortSummary = cleanDesc
         ? cleanDesc.length > 155
           ? cleanDesc.slice(0, 155) + '...'
@@ -244,8 +262,6 @@ export async function fetchLesEcologyEvents(options: DynamicPullOptions = {}): P
 
       const neighborhood = isVirtual
         ? 'Online / Virtual'
-        : isRecyclingEvent
-        ? rawTitle.split(',')[0].trim()
         : rawAddr.includes('Avenue D') || venueName.includes('Seward Park')
         ? 'Lower East Side'
         : cleanFeedDescription(venueObj?.city || '') || borough;

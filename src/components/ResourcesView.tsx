@@ -104,7 +104,7 @@ const OTHER_ORGS_FEED_RESOURCES: ResourceItem[] = [
   {
     name: 'Lower East Side Ecology Center Calendar API Feed',
     description:
-      'Live composting workshops, street tree walks, Master Composter info sessions, and citywide e-waste recycling events pulled from the Lower East Side Ecology Center calendar API.',
+      'Live composting workshops, street tree walks, Master Composter info sessions, and environmental education programs pulled from the Lower East Side Ecology Center calendar API.',
     url: 'https://www.lesecologycenter.org/calendar/category/public-events-e-waste/',
     secondaryUrl:
       'https://www.lesecologycenter.org/wp-json/tribe/events/v1/events?categories=public-events-e-waste',

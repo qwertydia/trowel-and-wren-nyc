@@ -184,6 +184,11 @@ const BOROUGH_ORGANIZATION_GROUPS: BoroughOrgGroup[] = [
     icon: <MapPin className="w-4 h-4 text-emerald-800" />,
     organizations: [
       {
+        name: 'Central Park Conservancy',
+        description: 'Parkland stewardship, horticulture, seasonal garden care, and weekend volunteer projects throughout Central Park.',
+        url: 'https://www.centralparknyc.org/volunteer',
+      },
+      {
         name: 'Hudson River Park',
         description: 'Riverfront park volunteering, estuary science, native plantings, and pier stewardship in Manhattan.',
         url: 'https://hudsonriverpark.org/volunteer/',
@@ -376,10 +381,6 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
       <div className="border-b border-stone-200 pb-5 space-y-4">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-emerald-800 text-xs font-semibold tracking-wider uppercase mb-1">
-              <BookOpen className="w-4 h-4" />
-              <span>External Directory & Attribution</span>
-            </div>
             <h1 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight">
               External Resources & Sources
             </h1>
@@ -473,7 +474,7 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
         {activeTab === 'organizations' && (
           <div className="space-y-5">
             <div className="flex items-center justify-between text-xs text-stone-500">
-              <span>Curated park conservancies, trusts & environmental organizations clustered by borough</span>
+              <span>There are a lot more opportunites that we couldn't fit on this calendar! Here are Curated park conservancies, trusts & environmental organizations clustered by borough.</span>
             </div>
 
             {filteredGroups.length === 0 ? (
@@ -542,7 +543,7 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
         {activeTab === 'feeds' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between text-xs text-stone-500 flex-wrap gap-3">
-              <span>Live Socrata REST endpoints & official NYC municipal datasets</span>
+              <span>Data sources that were used to to populate this app</span>
               {onOpenDataSourcesTab && (
                 <button
                   type="button"

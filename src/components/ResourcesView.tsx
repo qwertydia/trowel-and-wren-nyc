@@ -200,6 +200,11 @@ const BOROUGH_ORGANIZATION_GROUPS: BoroughOrgGroup[] = [
         description: 'Island-wide horticulture, urban agriculture, coastal ecology, and volunteer stewardship.',
         url: 'https://www.govisland.com/volunteer',
       },
+      {
+        name: "Randall's Island Park Alliance",
+        description: 'Wetland and shoreline restoration, urban farm volunteering, nature walks, and community events on Randall’s Island.',
+        url: 'https://randallsisland.org/events',
+      },
     ],
   },
   {
@@ -221,13 +226,30 @@ const BOROUGH_ORGANIZATION_GROUPS: BoroughOrgGroup[] = [
   },
   {
     borough: 'Brooklyn',
-    subtitle: 'Maritime heritage, waterfront resiliency & harbor stewardship',
+    subtitle: 'Parkland stewardship, maritime heritage & waterfront resiliency',
     icon: <MapPin className="w-4 h-4 text-emerald-800" />,
     organizations: [
+      {
+        name: 'Prospect Park Alliance',
+        description: 'Woodland restoration, landscape care, park cleanups, and volunteer corps opportunities in Brooklyn’s Prospect Park.',
+        url: 'https://www.prospectpark.org/get-involved/volunteer/',
+      },
       {
         name: 'PortSide NewYork',
         description: 'Red Hook maritime heritage, waterfront resiliency, and community harbor stewardship in Brooklyn.',
         url: 'https://portsidenewyork.org/volunteer',
+      },
+    ],
+  },
+  {
+    borough: 'Queens',
+    subtitle: 'Botanical collections, urban composting & horticulture volunteering',
+    icon: <MapPin className="w-4 h-4 text-emerald-800" />,
+    organizations: [
+      {
+        name: 'Queens Botanical Garden',
+        description: 'Botanical gardens, urban composting, sustainable landscapes, and seasonal horticulture volunteering in Flushing, Queens.',
+        url: 'https://queensbotanical.org/volunteer/',
       },
     ],
   },
@@ -390,7 +412,7 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
       </div>
 
       {/* Folder Tabs Navigation */}
-      <div className="flex items-center gap-2 border-b border-stone-200 overflow-x-auto pt-2">
+      <div className="flex flex-wrap items-end gap-2 border-b border-stone-200 pt-2">
         <button
           type="button"
           onClick={() => setActiveTab('portals')}

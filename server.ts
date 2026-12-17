@@ -12,6 +12,10 @@ import {
 import type { FeedRunnerConfig, FeedPullResult } from './src/services/dataSourceManager.ts';
 import type { DataSourceMetadata } from './src/types/dataSources.ts';
 import type { NatureEvent } from './src/types/natureEvents.ts';
+import {
+  checkRefreshCooldown,
+  MANUAL_REFRESH_COOLDOWN_MS,
+} from './src/services/refreshCooldown.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -45,6 +49,8 @@ let memoryCache: SharedCacheFile = {
 };
 
 let inFlightSync: Promise<SharedCacheFile> | null = null;
+let lastGlobalSyncAttemptMs: number | null = null;
+const lastSourceAttemptMs: Record<string, number> = {};
 
 function formatFriendlyNow(): string {
   return formatDateToFriendly(new Date().toISOString());
@@ -177,6 +183,13 @@ async function runBackendPipeline(options?: {
     const targetedRunners = FEED_RUNNERS.filter(
       (runner) => !targetSourceId || runner.id === targetSourceId
     );
+    const attemptStartMs = Date.now();
+    if (!targetSourceId) {
+      lastGlobalSyncAttemptMs = attemptStartMs;
+    }
+    for (const runner of targetedRunners) {
+      lastSourceAttemptMs[runner.id] = attemptStartMs;
+    }
     const phaseOneRunners = targetedRunners.filter((r) => !r.deduplicateAgainstPublicParks);
     const phaseTwoRunners = targetedRunners.filter((r) => r.deduplicateAgainstPublicParks);
 
@@ -291,6 +304,17 @@ async function startServer(): Promise<void> {
   const diskCache = await loadCacheFromDisk();
   if (diskCache) {
     memoryCache = diskCache;
+    if (diskCache.lastSyncedAt) {
+      const parsedMs = Date.parse(diskCache.lastSyncedAt);
+      if (!Number.isNaN(parsedMs)) {
+        lastGlobalSyncAttemptMs = parsedMs;
+        for (const [id, meta] of Object.entries(diskCache.sources)) {
+          if (meta.status === 'synced' || meta.lastPulledAt) {
+            lastSourceAttemptMs[id] = parsedMs;
+          }
+        }
+      }
+    }
     console.log(
       `[pipeline] Loaded ${diskCache.events.length} shared events from ${CACHE_FILE_PATH}`
     );
@@ -347,7 +371,28 @@ async function startServer(): Promise<void> {
   app.post('/api/events/refresh', async (req, res) => {
     try {
       const batchSize = clampBatchSize(req.body?.batchSize);
-      const sourceId = sanitizeSourceId(req.body?.sourceId);
+      const rawSourceId = req.body?.sourceId;
+      const sourceId = sanitizeSourceId(rawSourceId);
+
+      if (typeof rawSourceId === 'string' && rawSourceId.trim() !== '' && !sourceId) {
+        return res.status(400).json({ error: 'Unknown data source ID.' });
+      }
+
+      const cooldown = checkRefreshCooldown({
+        sourceId,
+        lastGlobalSyncMs: lastGlobalSyncAttemptMs,
+        lastSourceSyncMs: sourceId ? lastSourceAttemptMs[sourceId] ?? null : null,
+        cooldownMs: MANUAL_REFRESH_COOLDOWN_MS,
+      });
+
+      if (!cooldown.allowed) {
+        res.setHeader('Retry-After', String(cooldown.retryAfterSeconds));
+        return res.status(429).json({
+          error: cooldown.message,
+          retryAfterSeconds: cooldown.retryAfterSeconds,
+          nextAllowedRefreshAt: cooldown.nextAllowedRefreshAt,
+        });
+      }
 
       const updated = await runBackendPipeline({ batchSize, sourceId });
       res.json({

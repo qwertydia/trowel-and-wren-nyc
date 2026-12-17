@@ -25,6 +25,7 @@ import { ScheduleView } from './components/ScheduleView';
 import { SavedEventsModal } from './components/SavedEventsModal';
 import { DataSourcesView } from './components/DataSourcesView';
 import { ResourcesView } from './components/ResourcesView';
+import { IntroModal } from './components/IntroModal';
 import { useFilteredEvents } from './hooks/useFilteredEvents';
 import {
   formatLocalISODate,
@@ -39,6 +40,7 @@ import {
 import { DataSourceMetadata } from './types/dataSources';
 
 const STORAGE_FILTERS_KEY = 'wildnyc_filters_v1';
+const STORAGE_INTRO_SEEN_KEY = 'trowel_wren_seen_intro_v1';
 
 const DEFAULT_FILTERS: FilterState = {
   searchQuery: '',
@@ -143,6 +145,26 @@ export default function App() {
     return stored ? JSON.parse(stored) : [];
   });
   const [isSavedModalOpen, setIsSavedModalOpen] = useState(false);
+  const [isIntroOpen, setIsIntroOpen] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_INTRO_SEEN_KEY) !== 'true';
+    } catch {
+      return true;
+    }
+  });
+
+  const handleCloseIntro = (rememberChoice: boolean) => {
+    setIsIntroOpen(false);
+    try {
+      if (rememberChoice) {
+        localStorage.setItem(STORAGE_INTRO_SEEN_KEY, 'true');
+      } else {
+        localStorage.removeItem(STORAGE_INTRO_SEEN_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   // Load shared events & source metadata from the backend file cache on mount
   useEffect(() => {
@@ -319,6 +341,7 @@ export default function App() {
         setActiveTab={setActiveTab}
         savedCount={savedEventsList.length}
         onOpenSaved={() => setIsSavedModalOpen(true)}
+        onOpenGuide={() => setIsIntroOpen(true)}
         hasLiveData={liveEvents.length > 0}
       />
 
@@ -527,6 +550,11 @@ export default function App() {
           setIsSavedModalOpen(false);
           setSelectedEvent(evt);
         }}
+      />
+
+      <IntroModal
+        isOpen={isIntroOpen}
+        onClose={handleCloseIntro}
       />
     </div>
   );

@@ -1,11 +1,12 @@
 import React from 'react';
-import { Bookmark, MapPin, Compass, Database, BookOpen } from 'lucide-react';
+import { Bookmark, MapPin, Compass, BookOpen, HelpCircle } from 'lucide-react';
 
 interface HeaderProps {
   activeTab: 'cards' | 'map' | 'schedule' | 'sources' | 'resources';
   setActiveTab: (tab: 'cards' | 'map' | 'schedule' | 'sources' | 'resources') => void;
   savedCount: number;
   onOpenSaved: () => void;
+  onOpenGuide: () => void;
   hasLiveData?: boolean;
 }
 
@@ -14,7 +15,7 @@ export const Header: React.FC<HeaderProps> = ({
   setActiveTab,
   savedCount,
   onOpenSaved,
-  hasLiveData = true,
+  onOpenGuide,
 }) => {
   return (
     <header className="sticky top-0 z-40 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-stone-200">
@@ -91,6 +92,16 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Zone 3: Primary action buttons */}
           <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={onOpenGuide}
+              className="px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:text-stone-900 hover:bg-stone-100 rounded-md transition-colors border border-stone-200/80 bg-white shadow-2xs flex items-center gap-1.5 cursor-pointer shrink-0"
+              title="How to use this app"
+              aria-label="Open app guide"
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-emerald-800" />
+              <span className="hidden sm:inline">Guide</span>
+            </button>
             <button
               type="button"
               onClick={onOpenSaved}

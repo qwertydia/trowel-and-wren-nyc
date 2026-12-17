@@ -17,6 +17,7 @@ export { fetchHarlemGrownEvents } from './feeds/harlemGrownFeed.ts';
 export { fetchVanCortlandtEvents } from './feeds/vanCortlandtFeed.ts';
 export { fetchLesEcologyEvents } from './feeds/lesEcologyFeed.ts';
 export { fetchCentralParkWinterBirdingEvents } from './feeds/centralParkWinterBirdingFeed.ts';
+export { fetchNycBirdAllianceEvents } from './feeds/nycBirdAllianceFeed.ts';
 export { FEED_RUNNERS } from './feeds/feedRunners.ts';
 export type { FeedRunnerConfig, FeedPullResult } from './feeds/feedRunners.ts';
 export {

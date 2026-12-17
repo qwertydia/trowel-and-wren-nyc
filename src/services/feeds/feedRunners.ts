@@ -12,6 +12,7 @@ import { fetchHarlemGrownEvents } from './harlemGrownFeed.ts';
 import { fetchVanCortlandtEvents } from './vanCortlandtFeed.ts';
 import { fetchLesEcologyEvents } from './lesEcologyFeed.ts';
 import { fetchCentralParkWinterBirdingEvents } from './centralParkWinterBirdingFeed.ts';
+import { fetchNycBirdAllianceEvents } from './nycBirdAllianceFeed.ts';
 
 export interface FeedPullResult {
   events: NatureEvent[];
@@ -43,4 +44,5 @@ export const FEED_RUNNERS: FeedRunnerConfig[] = [
   },
   { id: 'les-ecology-center', fetcher: fetchLesEcologyEvents },
   { id: 'central-park-winter-birding', fetcher: fetchCentralParkWinterBirdingEvents },
+  { id: 'nyc-bird-alliance', fetcher: fetchNycBirdAllianceEvents },
 ];

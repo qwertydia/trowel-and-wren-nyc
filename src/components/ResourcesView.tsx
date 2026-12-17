@@ -120,6 +120,15 @@ const OTHER_ORGS_FEED_RESOURCES: ResourceItem[] = [
     secondaryLabel: 'JSON Feed',
     categoryLabel: 'Live API Feed',
   },
+  {
+    name: 'NYC Bird Alliance Programs & Events API Feed',
+    description:
+      'Live five-borough bird outings, accessible walks, Christmas Bird Counts, nature lectures, and community science events pulled from NYC Bird Alliance.',
+    url: 'https://nycbirdalliance.org/events-birding/programs-and-events',
+    secondaryUrl: 'https://neon-calendar-widget.vercel.app/api/events?pageSize=200',
+    secondaryLabel: 'JSON Feed',
+    categoryLabel: 'Live API Feed',
+  },
 ];
 
 const MUNICIPAL_PORTAL_RESOURCES: ResourceItem[] = [

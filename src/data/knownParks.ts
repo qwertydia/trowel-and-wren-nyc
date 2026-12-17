@@ -35,6 +35,11 @@ export const KNOWN_PARK_COORDS: Record<string, { lat: number; lng: number }> = {
   'soundview park': { lat: 40.8186, lng: -73.8706 },
   'bryant park': { lat: 40.7536, lng: -73.9832 },
   'mccarren park': { lat: 40.7204, lng: -73.9514 },
+  'ridgewood reservoir': { lat: 40.6889, lng: -73.8886 },
+  'floyd bennett field': { lat: 40.5914, lng: -73.8906 },
+  'mount loretto': { lat: 40.5067, lng: -74.2122 },
+  'brookfield park': { lat: 40.5567, lng: -74.1653 },
+  'midtown greenway': { lat: 40.7586, lng: -73.9585 },
 };
 
 /**

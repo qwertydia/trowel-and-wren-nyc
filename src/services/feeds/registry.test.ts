@@ -69,3 +69,18 @@ test('FEED_RUNNERS covers every source defined in INITIAL_DATA_SOURCES', () => {
   const runnerIds = FEED_RUNNERS.map((r) => r.id).sort();
   assert.deepStrictEqual(runnerIds, metadataIds);
 });
+
+test('INITIAL_DATA_SOURCES registers NYC Bird Alliance metadata', () => {
+  const nycba = INITIAL_DATA_SOURCES['nyc-bird-alliance'];
+  assert.ok(nycba, 'nyc-bird-alliance source metadata exists');
+  assert.strictEqual(nycba.id, 'nyc-bird-alliance');
+  assert.strictEqual(nycba.type, 'live_api');
+  assert.strictEqual(
+    nycba.portalUrl,
+    'https://nycbirdalliance.org/events-birding/programs-and-events'
+  );
+  assert.strictEqual(
+    nycba.endpointUrl,
+    'https://neon-calendar-widget.vercel.app/api/events?pageSize=200'
+  );
+});

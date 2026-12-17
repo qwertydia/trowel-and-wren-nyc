@@ -79,6 +79,8 @@ const defaultFilters: FilterState = {
   nonprofitOnly: false,
   dataSourceFilter: 'all',
   kidFilter: 'default',
+  virtualFilter: 'all',
+  durationFilter: 'all',
 };
 
 test('filterEvents returns all events when kidFilter is default', () => {
@@ -165,4 +167,67 @@ test('filterEvents filters correctly by dataSourceFilter', () => {
   });
   assert.strictEqual(hgResult.length, 1);
   assert.strictEqual(hgResult[0].id, 'hg-1');
+});
+
+test('filterEvents filters correctly by virtualFilter modes (all, virtual_only, in_person_only)', () => {
+  const virtualEvent: NatureEvent = {
+    ...mockEvents[0],
+    id: 'virt-1',
+    title: 'Virtual Composting Seminar',
+    isVirtual: true,
+  };
+  const events = [...mockEvents, virtualEvent];
+
+  // 1. All
+  const allRes = filterEvents(events, { ...defaultFilters, virtualFilter: 'all' });
+  assert.strictEqual(allRes.length, 3);
+
+  // 2. Virtual Only
+  const virtRes = filterEvents(events, { ...defaultFilters, virtualFilter: 'virtual_only' });
+  assert.strictEqual(virtRes.length, 1);
+  assert.strictEqual(virtRes[0].id, 'virt-1');
+
+  // 3. In-Person Only
+  const inPersonRes = filterEvents(events, { ...defaultFilters, virtualFilter: 'in_person_only' });
+  assert.strictEqual(inPersonRes.length, 2);
+  assert.ok(!inPersonRes.some((e) => e.id === 'virt-1'));
+});
+
+test('filterEvents filters correctly by durationFilter (micro <=2h, medium 2-3h, half_day >=3h)', () => {
+  const halfDayEvent: NatureEvent = {
+    ...mockEvents[0],
+    id: 'halfday-1',
+    title: 'Park Stewardship Day',
+    timeString: '10:00 AM - 2:00 PM', // 240 mins (4 hrs)
+    durationMinutes: 240,
+  };
+  const mediumEvent: NatureEvent = {
+    ...mockEvents[0],
+    id: 'med-1',
+    title: 'Community Tree Planting',
+    timeString: '10:00 AM - 12:30 PM', // 150 mins (2.5 hrs)
+    durationMinutes: 150,
+  };
+  // mockEvents[0] is 120 mins (micro)
+  const events = [...mockEvents, halfDayEvent, mediumEvent];
+
+  // 1. All
+  const allRes = filterEvents(events, { ...defaultFilters, durationFilter: 'all' });
+  assert.strictEqual(allRes.length, 4);
+
+  // 2. Micro (<= 2 hrs)
+  const microRes = filterEvents(events, { ...defaultFilters, durationFilter: 'micro' });
+  assert.strictEqual(microRes.length, 2); // mockEvents[0] and mockEvents[1] (both 120m)
+  assert.ok(microRes.some((e) => e.id === 'evt-1'));
+  assert.ok(microRes.some((e) => e.id === 'evt-2'));
+
+  // 3. Medium (2–3 hrs)
+  const medRes = filterEvents(events, { ...defaultFilters, durationFilter: 'medium' });
+  assert.strictEqual(medRes.length, 1);
+  assert.strictEqual(medRes[0].id, 'med-1');
+
+  // 4. Half-day (3+ hrs)
+  const halfDayRes = filterEvents(events, { ...defaultFilters, durationFilter: 'half_day' });
+  assert.strictEqual(halfDayRes.length, 1);
+  assert.strictEqual(halfDayRes[0].id, 'halfday-1');
 });

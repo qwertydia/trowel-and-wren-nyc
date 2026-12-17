@@ -13,6 +13,8 @@ import {
   Database,
   Clock,
   Baby,
+  Video,
+  Hourglass,
 } from 'lucide-react';
 import {
   Borough,
@@ -24,6 +26,8 @@ import {
   DayOfWeek,
   NatureEvent,
   KidFilterMode,
+  VirtualFilterMode,
+  DurationFilterMode,
 } from '../types/natureEvents';
 import {
   ALL_DAYS_OF_WEEK,
@@ -33,6 +37,7 @@ import {
   getEventDaysOfWeek,
 } from '../utils/eventTimeFilters';
 import { isBestForKids, isKidFocusedEvent } from '../utils/eventAudienceFilters';
+import { isVirtualEvent, getEventDurationMinutes } from '../utils/transitUtils';
 import { INITIAL_DATA_SOURCES } from '../services/feeds/registry';
 import { TransitSelector } from './TransitSelector';
 
@@ -77,7 +82,6 @@ const RECURRENCES: (RecurrenceType | 'All')[] = [
 const REGISTRATION_TYPES: RegistrationType[] = [
   'Drop-in (No RSVP)',
   'Free RSVP Required',
-  'Volunteer Waiver Required',
   'Paid / Ticketed',
 ];
 
@@ -103,6 +107,9 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     nonprofitCount,
     bestForKidsCount,
     excludeKidsCount,
+    virtualCount,
+    inPersonCount,
+    durationCounts,
     dayCounts,
     weekendCount,
     weekdayCount,
@@ -117,6 +124,11 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     let nonprofit = 0;
     let kids = 0;
     let excludeKids = 0;
+    let virtual = 0;
+    let inPerson = 0;
+    let micro = 0;
+    let medium = 0;
+    let halfDay = 0;
     let weekend = 0;
     let weekday = 0;
 
@@ -144,6 +156,19 @@ export const FilterBar: React.FC<FilterBarProps> = ({
       }
       if (!isKidFocusedEvent(evt)) {
         excludeKids++;
+      }
+      if (isVirtualEvent(evt)) {
+        virtual++;
+      } else {
+        inPerson++;
+      }
+      const dur = getEventDurationMinutes(evt);
+      if (dur > 0 && dur <= 120) {
+        micro++;
+      } else if (dur > 120 && dur < 180) {
+        medium++;
+      } else if (dur >= 180) {
+        halfDay++;
       }
       const srcId = evt.dataSourceId || 'other';
       src[srcId] = (src[srcId] || 0) + 1;
@@ -173,6 +198,13 @@ export const FilterBar: React.FC<FilterBarProps> = ({
       nonprofitCount: nonprofit,
       bestForKidsCount: kids,
       excludeKidsCount: excludeKids,
+      virtualCount: virtual,
+      inPersonCount: inPerson,
+      durationCounts: {
+        micro,
+        medium,
+        halfDay,
+      },
       dayCounts: dayMap,
       weekendCount: weekend,
       weekdayCount: weekday,
@@ -199,6 +231,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     (filters.selectedOrg ? 1 : 0) +
     (filters.nonprofitOnly ? 1 : 0) +
     (filters.kidFilter !== 'default' ? 1 : 0) +
+    (filters.virtualFilter !== 'all' ? 1 : 0) +
+    (filters.durationFilter && filters.durationFilter !== 'all' ? 1 : 0) +
     (filters.dataSourceFilter && filters.dataSourceFilter !== 'all' ? 1 : 0) +
     (filters.maxTransitMinutes > 0 ? 1 : 0) +
     (filters.transitHubId && filters.transitHubId !== 'union_sq' ? 1 : 0) +
@@ -355,7 +389,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             }`}
           >
             <Filter className="w-3.5 h-3.5 text-emerald-800" />
-            <span>More Filters</span>
+            <span>{isExpanded ? 'Collapse Filters' : 'More Filters'}</span>
             {activeFiltersCount > 0 && (
               <span className="w-4 h-4 bg-emerald-800 text-white rounded-full text-[10px] flex items-center justify-center font-bold">
                 {activeFiltersCount}
@@ -372,7 +406,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             <button
               type="button"
               onClick={onResetFilters}
-              className="flex items-center gap-1 px-2.5 py-2 text-xs text-stone-500 hover:text-stone-900 transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border border-stone-300 text-stone-700 hover:bg-stone-50 transition-colors cursor-pointer"
               title="Reset all filters to defaults"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -699,7 +733,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               </div>
             </div>
 
-            {/* 3. Recurrence & Registration */}
+            {/* 3. Recurrence, Duration & Registration */}
             <div className="space-y-4">
               <div>
                 <div className="flex items-center gap-1.5 mb-2">
@@ -726,6 +760,30 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                       </option>
                     );
                   })}
+                </select>
+              </div>
+
+              <div>
+                <div className="flex items-center gap-1.5 mb-2">
+                  <Hourglass className="w-3.5 h-3.5 text-emerald-800" />
+                  <h4 className="text-xs uppercase tracking-wider font-semibold text-stone-700">
+                    Commitment / Duration
+                  </h4>
+                </div>
+                <select
+                  value={filters.durationFilter}
+                  onChange={(e) =>
+                    onFilterChange({
+                      ...filters,
+                      durationFilter: e.target.value as DurationFilterMode,
+                    })
+                  }
+                  className="w-full bg-stone-50 border border-stone-300 text-xs rounded-md px-2.5 py-1.5 text-stone-800 focus:ring-2 focus:ring-emerald-800 focus:outline-hidden"
+                >
+                  <option value="all">All Durations ({events.length})</option>
+                  <option value="micro">1–2 hr Micro-shifts ({durationCounts.micro})</option>
+                  <option value="medium">2–3 Hours ({durationCounts.medium})</option>
+                  <option value="half_day">Half-day &amp; Longer (3+ hrs) ({durationCounts.halfDay})</option>
                 </select>
               </div>
 
@@ -811,7 +869,28 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                     </select>
                   </div>
 
-                  <label className="flex items-center justify-between text-xs text-stone-700 hover:text-stone-900 cursor-pointer">
+                  <div>
+                    <label className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-700 mb-1">
+                      <Video className="w-3.5 h-3.5 text-emerald-800" />
+                      <span>Event Format</span>
+                    </label>
+                    <select
+                      value={filters.virtualFilter}
+                      onChange={(e) =>
+                        onFilterChange({
+                          ...filters,
+                          virtualFilter: e.target.value as VirtualFilterMode,
+                        })
+                      }
+                      className="w-full bg-stone-50 border border-stone-300 text-xs rounded-md px-2.5 py-1.5 text-stone-800 focus:ring-2 focus:ring-emerald-800 focus:outline-hidden"
+                    >
+                      <option value="all">All Formats ({events.length})</option>
+                      <option value="in_person_only">In-Person Only ({inPersonCount})</option>
+                      <option value="virtual_only">Virtual / Online Only ({virtualCount})</option>
+                    </select>
+                  </div>
+
+                  <label className="flex items-center justify-between text-xs text-stone-700 hover:text-stone-900 cursor-pointer pt-1">
                     <div className="flex items-center gap-2 min-w-0 pr-1">
                       <input
                         type="checkbox"
@@ -862,11 +941,12 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               </div>
             </div>
           </div>
+
         </div>
       )}
 
-      {/* Results Count & Active Filters Indicator */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500 pt-2 border-t border-stone-100">
+      {/* Results Count & Action Buttons Row */}
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-stone-500 pt-3 border-t border-stone-200">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
           <div className="flex items-center gap-1.5">
             <span className="font-semibold text-stone-900 tabular-nums">
@@ -888,6 +968,33 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               items.push({
                 label: 'Exclude Kid Events',
                 onRemove: () => onFilterChange({ ...filters, kidFilter: 'default' }),
+              });
+            }
+            if (filters.virtualFilter === 'virtual_only') {
+              items.push({
+                label: 'Virtual / Online Only',
+                onRemove: () => onFilterChange({ ...filters, virtualFilter: 'all' }),
+              });
+            } else if (filters.virtualFilter === 'in_person_only') {
+              items.push({
+                label: 'In-Person Only',
+                onRemove: () => onFilterChange({ ...filters, virtualFilter: 'all' }),
+              });
+            }
+            if (filters.durationFilter === 'micro') {
+              items.push({
+                label: '1–2 hr Micro-shifts',
+                onRemove: () => onFilterChange({ ...filters, durationFilter: 'all' }),
+              });
+            } else if (filters.durationFilter === 'medium') {
+              items.push({
+                label: '2–3 Hours',
+                onRemove: () => onFilterChange({ ...filters, durationFilter: 'all' }),
+              });
+            } else if (filters.durationFilter === 'half_day') {
+              items.push({
+                label: 'Half-day+ (3+ hrs)',
+                onRemove: () => onFilterChange({ ...filters, durationFilter: 'all' }),
               });
             }
             if (filters.searchQuery.trim()) {
@@ -973,14 +1080,45 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           })()}
         </div>
 
-        {activeFiltersCount > 0 && (
-          <button
-            type="button"
-            onClick={onResetFilters}
-            className="text-emerald-800 hover:underline font-medium cursor-pointer shrink-0"
-          >
-            Clear all filters ({activeFiltersCount})
-          </button>
+        {/* Right side controls: Collapse & Reset when expanded, or Clear when collapsed */}
+        {isExpanded ? (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsExpanded(false)}
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border border-emerald-800 bg-emerald-50 text-emerald-900 transition-colors cursor-pointer"
+            >
+              <Filter className="w-3.5 h-3.5 text-emerald-800" />
+              <span>Collapse Filters</span>
+              {activeFiltersCount > 0 && (
+                <span className="w-4 h-4 bg-emerald-800 text-white rounded-full text-[10px] flex items-center justify-center font-bold">
+                  {activeFiltersCount}
+                </span>
+              )}
+              <ChevronUp className="w-3.5 h-3.5" />
+            </button>
+            {activeFiltersCount > 0 && (
+              <button
+                type="button"
+                onClick={onResetFilters}
+                className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border border-stone-300 text-stone-700 hover:bg-stone-50 transition-colors cursor-pointer"
+                title="Reset all filters to defaults"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset</span>
+              </button>
+            )}
+          </div>
+        ) : (
+          activeFiltersCount > 0 && (
+            <button
+              type="button"
+              onClick={onResetFilters}
+              className="text-emerald-800 hover:underline font-medium cursor-pointer shrink-0"
+            >
+              Clear all filters ({activeFiltersCount})
+            </button>
+          )
         )}
       </div>
     </div>

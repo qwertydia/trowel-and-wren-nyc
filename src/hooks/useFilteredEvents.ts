@@ -5,7 +5,7 @@
 
 import { useMemo } from 'react';
 import { NatureEvent, FilterState } from '../types/natureEvents';
-import { getTransitForEvent } from '../utils/transitUtils';
+import { getTransitForEvent, isVirtualEvent, getEventDurationMinutes } from '../utils/transitUtils';
 import { getEventDaysOfWeek, getEventTimeRange } from '../utils/eventTimeFilters';
 import { isBestForKids, isKidFocusedEvent } from '../utils/eventAudienceFilters';
 
@@ -109,6 +109,26 @@ export function filterEvents(events: NatureEvent[], filters: FilterState): Natur
     }
     if (filters.kidFilter === 'exclude_kids' && isKidFocusedEvent(evt)) {
       return false;
+    }
+
+    // 13. Virtual Filter ('all' | 'virtual_only' | 'in_person_only')
+    if (filters.virtualFilter === 'virtual_only' && !isVirtualEvent(evt)) {
+      return false;
+    }
+    if (filters.virtualFilter === 'in_person_only' && isVirtualEvent(evt)) {
+      return false;
+    }
+
+    // 14. Event Commitment / Duration Length Filter ('all' | 'micro' | 'medium' | 'half_day')
+    if (filters.durationFilter && filters.durationFilter !== 'all') {
+      const dur = getEventDurationMinutes(evt);
+      if (filters.durationFilter === 'micro') {
+        if (dur <= 0 || dur > 120) return false;
+      } else if (filters.durationFilter === 'medium') {
+        if (dur <= 120 || dur >= 180) return false;
+      } else if (filters.durationFilter === 'half_day') {
+        if (dur < 180) return false;
+      }
     }
 
     return true;

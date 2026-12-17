@@ -234,15 +234,6 @@ export function classifyParkActivityType(title: string, categories: string = '')
     return 'Coastal & Wetland Restoration';
   }
   if (
-    cats.includes('garden') ||
-    cats.includes('compost') ||
-    lowerTitle.includes('garden') ||
-    lowerTitle.includes('compost') ||
-    lowerTitle.includes('harvest')
-  ) {
-    return 'Garden Open Hours & Harvest';
-  }
-  if (
     lowerTitle.includes('kid') ||
     lowerTitle.includes('family') ||
     lowerTitle.includes('youth') ||
@@ -252,13 +243,27 @@ export function classifyParkActivityType(title: string, categories: string = '')
   }
   if (
     cats.includes('bird') ||
-    lowerTitle.includes('birding') ||
-    lowerTitle.includes('bird walk') ||
-    lowerTitle.includes('eagle watch') ||
+    cats.includes('tours') ||
+    cats.includes('hiking') ||
+    cats.includes('walk') ||
+    lowerTitle.includes('bird') ||
+    lowerTitle.includes('walk') ||
+    lowerTitle.includes('tour') ||
     lowerTitle.includes('hike') ||
-    lowerTitle.includes('nature walk')
+    lowerTitle.includes('stroll') ||
+    lowerTitle.includes('eagle watch')
   ) {
     return 'Nature Walks & Birding';
+  }
+  if (
+    cats.includes('garden') ||
+    cats.includes('compost') ||
+    lowerTitle.includes('garden') ||
+    lowerTitle.includes('compost') ||
+    lowerTitle.includes('harvest') ||
+    lowerTitle.includes('planting')
+  ) {
+    return 'Garden Open Hours & Harvest';
   }
   if (
     cats.includes('workshop') ||

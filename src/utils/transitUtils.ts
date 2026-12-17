@@ -76,13 +76,16 @@ function formatEventDurationFriendly(mins: number): string {
   return `${hrs}h ${remMins}m`;
 }
 
+export function getEventDurationMinutes(event: NatureEvent): number {
+  return event.durationMinutes ?? calculateEventDurationMinutes(event.timeString, 0);
+}
+
 export function getEventTimeBreakdown(event: NatureEvent, hubId: string): EventTimeBreakdown {
   const virtual = isVirtualEvent(event);
   const transit = getTransitForEvent(event, hubId);
   const oneWay = virtual ? 0 : transit.durationMinutes;
   const roundTrip = virtual ? 0 : oneWay * 2;
-  const eventDuration =
-    event.durationMinutes ?? calculateEventDurationMinutes(event.timeString, 0);
+  const eventDuration = getEventDurationMinutes(event);
   const hasKnownDuration = eventDuration > 0;
   const totalOverall = hasKnownDuration ? roundTrip + eventDuration : 0;
 

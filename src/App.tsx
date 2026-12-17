@@ -58,6 +58,8 @@ const DEFAULT_FILTERS: FilterState = {
   nonprofitOnly: false,
   dataSourceFilter: 'all',
   kidFilter: 'default',
+  virtualFilter: 'all',
+  durationFilter: 'all',
 };
 
 function loadSavedFilters(): FilterState {
@@ -113,6 +115,19 @@ function loadSavedFilters(): FilterState {
         parsed.kidFilter === 'exclude_kids'
           ? parsed.kidFilter
           : DEFAULT_FILTERS.kidFilter,
+      virtualFilter:
+        parsed.virtualFilter === 'all' ||
+        parsed.virtualFilter === 'virtual_only' ||
+        parsed.virtualFilter === 'in_person_only'
+          ? parsed.virtualFilter
+          : DEFAULT_FILTERS.virtualFilter,
+      durationFilter:
+        parsed.durationFilter === 'all' ||
+        parsed.durationFilter === 'micro' ||
+        parsed.durationFilter === 'medium' ||
+        parsed.durationFilter === 'half_day'
+          ? parsed.durationFilter
+          : DEFAULT_FILTERS.durationFilter,
       transitHubId,
       dataSourceFilter,
     };

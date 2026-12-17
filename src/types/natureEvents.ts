@@ -27,7 +27,6 @@ export type RecurrenceType =
 export type RegistrationType = 
   | 'Drop-in (No RSVP)' 
   | 'Free RSVP Required' 
-  | 'Volunteer Waiver Required' 
   | 'Paid / Ticketed';
 
 export interface TransitEstimate {
@@ -98,6 +97,10 @@ export type DayOfWeek =
 
 export type KidFilterMode = 'default' | 'best_for_kids' | 'exclude_kids';
 
+export type VirtualFilterMode = 'all' | 'virtual_only' | 'in_person_only';
+
+export type DurationFilterMode = 'all' | 'micro' | 'medium' | 'half_day';
+
 export interface FilterState {
   searchQuery: string;
   activityTypes: ActivityType[];
@@ -114,4 +117,6 @@ export interface FilterState {
   nonprofitOnly: boolean;
   dataSourceFilter: string; // 'all' | 'greenthumb-opendata' | 'nycparks-opendata' | 'nycparks-permits-opendata' | 'harlem-grown' | 'van-cortlandt-alliance' | 'les-ecology-center' | 'central-park-winter-birding' | 'nyc-bird-alliance'
   kidFilter: KidFilterMode; // 'default' | 'best_for_kids' | 'exclude_kids'
+  virtualFilter: VirtualFilterMode; // 'all' | 'virtual_only' | 'in_person_only'
+  durationFilter: DurationFilterMode; // 'all' | 'micro' (1-2 hrs) | 'medium' (2-3 hrs) | 'half_day' (3+ hrs)
 }

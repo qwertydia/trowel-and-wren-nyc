@@ -58,7 +58,7 @@ export const Header: React.FC<HeaderProps> = ({
               Trowel &amp; Wren NYC
             </a>
             <span className="hidden xl:inline-block text-xs uppercase tracking-widest text-stone-500 border-l border-stone-300 pl-3 whitespace-nowrap">
-              Volunteer for Urban Gardens &amp; Wild Spaces
+              Dig, Bird, Connect
             </span>
           </div>
 

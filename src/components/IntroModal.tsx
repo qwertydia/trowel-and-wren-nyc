@@ -76,10 +76,10 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose }) => {
         <div className="p-6 overflow-y-auto space-y-5 text-xs sm:text-sm text-stone-700 leading-relaxed">
           <div className="bg-emerald-50/80 border border-emerald-200/80 rounded-lg p-4 text-emerald-950 space-y-1.5">
             <p className="font-semibold font-serif text-base">
-              Find volunteer shifts, birding walks, and open gardens across the five boroughs.
+              No yard? No problem. Find NYC community gardens, birding spots, and outdoor spaces to gather, move and grow.
             </p>
             <p className="text-xs text-emerald-900 leading-relaxed">
-              This directory brings together live public schedules from NYC Open Data, GreenThumb community gardens, park conservancies, urban farms, and NYC Bird Alliance into one searchable planner.
+              Powered by data from NYC Parks and local conservation groups, Trowel & Wren NYC guides you to urban nature hubs where you can get your hands in the soil, stay active, and learn alongside fellow nature lovers.
             </p>
           </div>
 
@@ -92,9 +92,9 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose }) => {
               <div className="bg-white border border-stone-200/80 rounded-lg p-3.5 space-y-1.5">
                 <div className="flex items-center gap-2 text-stone-900 font-semibold text-xs sm:text-sm">
                   <Calendar className="w-4 h-4 text-emerald-800 shrink-0" />
-                  <span>By Date (Calendar &amp; Cards)</span>
+                  <span>Search By Date (Calendar &amp; Cards)</span>
                 </div>
-                <p className="text-xs text-stone-600">
+                <p className="text-xs bytext-stone-600">
                   Switch between the Month Calendar and Cards Grid to browse upcoming sessions or recurring seasonal garden hours.
                 </p>
               </div>
@@ -102,7 +102,7 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose }) => {
               <div className="bg-white border border-stone-200/80 rounded-lg p-3.5 space-y-1.5">
                 <div className="flex items-center gap-2 text-stone-900 font-semibold text-xs sm:text-sm">
                   <MapPin className="w-4 h-4 text-emerald-800 shrink-0" />
-                  <span>By Map &amp; This Weekend</span>
+                  <span>Search By Map &amp; This Weekend</span>
                 </div>
                 <p className="text-xs text-stone-600">
                   Explore pins on the interactive map to spot events near you, or jump to <strong>This Weekend</strong> for a ready-to-go Saturday &amp; Sunday lineup.
@@ -122,10 +122,10 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose }) => {
               <div className="bg-white border border-stone-200/80 rounded-lg p-3.5 space-y-1.5">
                 <div className="flex items-center gap-2 text-stone-900 font-semibold text-xs sm:text-sm">
                   <Bookmark className="w-4 h-4 text-emerald-800 shrink-0" />
-                  <span>Save &amp; Explore Resources</span>
+                  <span>Save &amp; Explore More</span>
                 </div>
                 <p className="text-xs text-stone-600">
-                  Bookmark favorites to build a shortlist, and check the <BookOpen className="w-3 h-3 inline text-emerald-800 mx-0.5" /><strong>Resources</strong> tab for extra borough organizations and live feed links.
+                  Bookmark favorites to build a shortlist, and check the <BookOpen className="w-3 h-3 inline text-emerald-800 mx-0.5" /><strong>Resources</strong> tab for additional organizations.
                 </p>
               </div>
             </div>

@@ -313,7 +313,7 @@ export async function fetchLesEcologyEvents(options: DynamicPullOptions = {}): P
         timeString: timeStr,
         durationMinutes,
         registrationType,
-        signUpUrl: externalRsvp || eventUrl,
+        signUpUrl: eventUrl,
         shortSummary,
         description: cleanDesc || shortSummary,
         nearestSubway: isVirtual ? 'Online / Virtual Event' : 'See event map & transit guide',

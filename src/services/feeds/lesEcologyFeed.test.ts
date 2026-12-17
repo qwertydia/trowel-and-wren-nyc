@@ -69,6 +69,7 @@ test('fetchLesEcologyEvents parses virtual panels, tree walks, and filters out e
             id: 56263,
             global_id: 'www.lesecologycenter.org?id=56263',
             url: 'https://www.lesecologycenter.org/calendar/winter-solstice-tree-walk/',
+            website: 'https://nyccommunitycompostnetwork.org/mc-registration',
             title: 'Winter Solstice Tree Walk',
             description: '<p>Join the Ecology Center Street Tree Care team by the flagpole.</p>',
             all_day: false,
@@ -131,6 +132,15 @@ test('fetchLesEcologyEvents parses virtual panels, tree walks, and filters out e
     assert.strictEqual(treeWalk.borough, 'Manhattan');
     assert.strictEqual(treeWalk.activityType, 'Tree Care & Forestry');
     assert.strictEqual(treeWalk.dataSourceId, 'les-ecology-center');
+    assert.strictEqual(treeWalk.registrationType, 'Free RSVP Required');
+    assert.strictEqual(
+      treeWalk.signUpUrl,
+      'https://www.lesecologycenter.org/calendar/winter-solstice-tree-walk/'
+    );
+    assert.strictEqual(
+      treeWalk.parkUrl,
+      'https://www.lesecologycenter.org/calendar/winter-solstice-tree-walk/'
+    );
   } finally {
     globalThis.fetch = originalFetch;
   }

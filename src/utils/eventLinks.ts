@@ -39,7 +39,10 @@ function isNycParksHost(rawUrl: string): boolean {
  */
 export function resolveEventDetailsLink(event: NatureEvent): EventDetailsLink {
   const isNycParksFeed = Boolean(event.dataSourceId?.startsWith('nycparks-'));
-  const preferSignUpUrl = !isNycParksFeed && event.dataSourceId !== 'greenthumb-opendata';
+  const preferSignUpUrl =
+    !isNycParksFeed &&
+    event.dataSourceId !== 'greenthumb-opendata' &&
+    event.dataSourceId !== 'les-ecology-center';
 
   const url = (preferSignUpUrl ? event.signUpUrl || event.parkUrl : event.parkUrl || event.signUpUrl) || '#';
 

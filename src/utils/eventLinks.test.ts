@@ -101,6 +101,26 @@ test('resolveEventDetailsLink generically formats nonprofit links like Harlem Gr
   );
   assert.strictEqual(futureNonprofit.url, 'https://www.grownyc.org/compost/schedule');
   assert.strictEqual(futureNonprofit.modalLabel, 'View Event Details on GrowNYC');
+
+  const lesEvent = resolveEventDetailsLink(
+    makeEvent({
+      dataSourceId: 'les-ecology-center',
+      orgName: 'Lower East Side Ecology Center',
+      isNonprofit: true,
+      locationType: 'Urban Farm',
+      registrationType: 'Free RSVP Required',
+      parkUrl: 'https://www.lesecologycenter.org/calendar/systems-tools-and-scales/',
+      signUpUrl: 'https://nyccommunitycompostnetwork.org/mc-registration',
+    })
+  );
+  assert.strictEqual(
+    lesEvent.url,
+    'https://www.lesecologycenter.org/calendar/systems-tools-and-scales/'
+  );
+  assert.strictEqual(
+    lesEvent.modalLabel,
+    'View Event Details on Lower East Side Ecology Center'
+  );
 });
 
 test('resolveEventDataSourceLink uses INITIAL_DATA_SOURCES and falls back cleanly for new sources', () => {

@@ -88,7 +88,14 @@ export const DataSourcesView: React.FC<DataSourcesViewProps> = ({
               Data Sources & Shared Pipeline
             </h1>
             <p className="text-sm text-stone-600 max-w-3xl mt-1.5 leading-relaxed">
-              Trowel & Wren NYC automatically syncs live garden and event schedules from official NYC municipal open data sources.
+              Trowel &amp; Wren NYC automatically syncs live garden and event schedules from official NYC municipal open data sources and nonprofit calendars. Partner organizations or feed maintainers can email{' '}
+              <a
+                href="mailto:trowel.and.wren.nyc@gmail.com"
+                className="text-emerald-800 hover:underline font-medium"
+              >
+                trowel.and.wren.nyc@gmail.com
+              </a>{' '}
+              for feed updates, corrections, or removal requests.
             </p>
           </div>
 

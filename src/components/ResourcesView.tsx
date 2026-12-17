@@ -405,7 +405,14 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
               External Resources & Sources
             </h1>
             <p className="text-sm text-stone-600 max-w-2xl mt-1.5 leading-relaxed">
-              Official data feeds, municipal portals, and external environmental organizations across New York City.
+              Official data feeds, municipal portals, and external environmental organizations across New York City. To suggest an organization, submit a feed, update a link, or request removal, email{' '}
+              <a
+                href="mailto:trowel.and.wren.nyc@gmail.com"
+                className="text-emerald-800 hover:underline font-medium"
+              >
+                trowel.and.wren.nyc@gmail.com
+              </a>
+              .
             </p>
           </div>
         </div>

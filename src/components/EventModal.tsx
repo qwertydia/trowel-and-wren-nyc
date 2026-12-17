@@ -329,6 +329,17 @@ export const EventModal: React.FC<EventModalProps> = ({
               )}
             </div>
           </div>
+
+          <p className="text-[11px] text-stone-500 leading-relaxed px-1">
+            <strong className="text-stone-700 font-semibold">Disclaimer:</strong> Trowel &amp; Wren NYC is an independent directory not affiliated with {event.orgName}. Schedules, ticket prices, availability, and age suitability are pulled from external feeds &ldquo;as-is&rdquo; and may lag behind live updates—please verify all details directly on the host&rsquo;s official page before attending. Attendance and travel are at your own risk. Organizations may request edits or removal at{' '}
+            <a
+              href="mailto:trowel.and.wren.nyc@gmail.com"
+              className="text-emerald-800 hover:underline font-medium"
+            >
+              trowel.and.wren.nyc@gmail.com
+            </a>
+            .
+          </p>
         </div>
       </div>
     </div>

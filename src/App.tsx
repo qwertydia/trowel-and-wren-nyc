@@ -465,9 +465,9 @@ export default function App() {
       </main>
 
       {/* Editorial Footer */}
-      <footer className="mt-16 border-t border-stone-200 bg-white py-12 text-xs text-stone-500">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <footer className="mt-16 border-t border-stone-200 bg-white py-10 text-xs text-stone-500">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
               <span className="font-serif font-bold text-base text-stone-900 block">
                 Trowel & Wren NYC
@@ -476,6 +476,34 @@ export default function App() {
                 An independent community guide for volunteering and exploring New York City nature and garden spaces.
               </p>
             </div>
+            <div className="text-xs text-stone-600 shrink-0">
+              <span>Contact / Corrections: </span>
+              <a
+                href="mailto:trowel.and.wren.nyc@gmail.com"
+                className="font-medium text-emerald-800 hover:text-emerald-950 hover:underline"
+              >
+                trowel.and.wren.nyc@gmail.com
+              </a>
+            </div>
+          </div>
+
+          <div className="border-t border-stone-100 pt-4 text-[11px] text-stone-500 leading-relaxed space-y-1.5">
+            <p>
+              <strong className="text-stone-700 font-semibold">Disclaimer:</strong> Trowel &amp; Wren NYC is an independent community directory and is not affiliated with, sponsored by, or endorsed by NYC Parks or any listed organization. Event schedules, ticket availability, fees, age suitability, and transit estimates are aggregated from public external feeds and provided &ldquo;as-is&rdquo; for informational purposes only without warranty of accuracy or completeness.
+            </p>
+            <p>
+              Schedules and capacities may change between syncs. Always confirm times, registration rules, waivers, accessibility, and weather cancellations directly on the host organization&rsquo;s official website before attending. Participation in any listed activity and related travel are solely at your own risk.
+            </p>
+            <p>
+              All event descriptions, organization names, and marks belong to their respective owners. Listed organizations may request updates or prompt removal at any time by emailing{' '}
+              <a
+                href="mailto:trowel.and.wren.nyc@gmail.com"
+                className="text-emerald-800 hover:underline font-medium"
+              >
+                trowel.and.wren.nyc@gmail.com
+              </a>
+              .
+            </p>
           </div>
         </div>
       </footer>

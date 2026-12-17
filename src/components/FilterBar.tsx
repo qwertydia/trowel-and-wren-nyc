@@ -345,69 +345,6 @@ export const FilterBar: React.FC<FilterBarProps> = ({
 
         {/* Action button toggling advanced filters drawer & quick filters */}
         <div className="flex items-center gap-2 flex-wrap">
-          {/* 3-Setting Kid & Family Audience Control */}
-          <div
-            role="group"
-            aria-label="Kid and family audience filter"
-            className="inline-flex items-center bg-stone-100 p-0.5 rounded-md border border-stone-200 flex-wrap"
-          >
-            <button
-              type="button"
-              onClick={() => onFilterChange({ ...filters, kidFilter: 'default' })}
-              className={`px-2.5 py-1.5 text-xs font-medium rounded transition-all cursor-pointer ${
-                filters.kidFilter === 'default'
-                  ? 'bg-white text-stone-900 shadow-2xs font-semibold'
-                  : 'text-stone-600 hover:text-stone-900'
-              }`}
-              title="Show all nature events (default)"
-            >
-              Default <span className="text-[11px] font-mono text-stone-400">({events.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onFilterChange({ ...filters, kidFilter: 'best_for_kids' })}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded transition-all cursor-pointer ${
-                filters.kidFilter === 'best_for_kids'
-                  ? 'bg-amber-50 text-amber-950 border border-amber-300 shadow-2xs font-semibold'
-                  : 'text-stone-600 hover:text-stone-900'
-              }`}
-              title="Show events best suited for kids and families"
-            >
-              <Baby
-                className={`w-3.5 h-3.5 ${
-                  filters.kidFilter === 'best_for_kids' ? 'text-amber-700' : 'text-stone-400'
-                }`}
-              />
-              <span>Best for Kids &amp; Families</span>
-              <span
-                className={`text-[11px] font-mono ${
-                  filters.kidFilter === 'best_for_kids' ? 'text-amber-800' : 'text-stone-400'
-                }`}
-              >
-                ({bestForKidsCount})
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onFilterChange({ ...filters, kidFilter: 'exclude_kids' })}
-              className={`px-2.5 py-1.5 text-xs font-medium rounded transition-all cursor-pointer ${
-                filters.kidFilter === 'exclude_kids'
-                  ? 'bg-stone-800 text-white shadow-2xs font-semibold'
-                  : 'text-stone-600 hover:text-stone-900'
-              }`}
-              title="Exclude kid-focused events like Kids Week and Tot Time"
-            >
-              Exclude Kid Events{' '}
-              <span
-                className={`text-[11px] font-mono ${
-                  filters.kidFilter === 'exclude_kids' ? 'text-stone-300' : 'text-stone-400'
-                }`}
-              >
-                ({excludeKidsCount})
-              </span>
-            </button>
-          </div>
-
           <button
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}

@@ -134,8 +134,8 @@ export async function fetchNYCParksPermittedEvents(
     permitRecords.forEach((record: any, idx: number) => {
       const rawBorough = record.event_borough || 'Manhattan';
       const borough = parseBoroughCode(rawBorough);
-      const eventName = (record.event_name || 'NYC Parks Event').trim();
-      const rawLocation = (record.event_location || '').trim();
+      const eventName = cleanFeedDescription(record.event_name || '') || 'NYC Parks Event';
+      const rawLocation = cleanFeedDescription(record.event_location || '');
       const firstLocationSegment = rawLocation ? rawLocation.split(',')[0].trim() : '';
       const parkBaseName = firstLocationSegment ? firstLocationSegment.split(':')[0].trim() : '';
       const subArea = firstLocationSegment.includes(':')

@@ -60,7 +60,7 @@ export async function fetchNYCParksPublicEvents(options: DynamicPullOptions = {}
 
   if (Array.isArray(records)) {
     records.forEach((record: any, idx: number) => {
-      const title = (record.title || 'NYC Parks Community Event').trim();
+      const title = cleanFeedDescription(record.title || '') || 'NYC Parks Community Event';
       const lowerTitle = title.toLowerCase();
       const rawCats = (record.categories || '').toLowerCase();
 
@@ -77,8 +77,8 @@ export async function fetchNYCParksPublicEvents(options: DynamicPullOptions = {}
         return;
       }
 
-      const rawParkName = (record.parknames || '').trim();
-      const rawLocation = (record.location || '').trim();
+      const rawParkName = cleanFeedDescription(record.parknames || '');
+      const rawLocation = cleanFeedDescription(record.location || '');
       const parkId = (record.parkids || '').trim();
       const isVirtual =
         /\b(virtual|online|zoom)\b/i.test(rawLocation) ||

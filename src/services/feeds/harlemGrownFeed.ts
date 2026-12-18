@@ -164,7 +164,7 @@ export async function fetchHarlemGrownEvents(): Promise<{
       if (Array.isArray(payload.days)) {
         for (const dayEntry of payload.days) {
           for (const ev of dayEntry.events || []) {
-            const title = (ev.name || '').replace(/\s+/g, ' ').trim();
+            const title = cleanFeedDescription(ev.name || '');
             if (!title) continue;
 
             const uniqueKey = ev.guid || `${ev.id || title}-${ev.sTime || ''}`;

@@ -52,7 +52,14 @@ export function cleanFeedDescription(raw: unknown): string {
     .replace(/&rdquo;|&ldquo;/gi, '"')
     .replace(/&ndash;/gi, '–')
     .replace(/&mdash;/gi, '—')
-    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const cp = parseInt(hex, 16);
+      return Number.isFinite(cp) && cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : '';
+    })
+    .replace(/&#(\d+);/g, (_, dec) => {
+      const cp = Number(dec);
+      return Number.isFinite(cp) && cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : '';
+    })
     .replace(/\s+/g, ' ')
     .trim();
 }

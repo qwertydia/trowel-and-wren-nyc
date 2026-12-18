@@ -50,6 +50,18 @@ test('fetchNYCParksPublicEvents excludes historic/indoor museum exhibits while k
           coordinates: '40.8677, -73.9212',
           description: 'Join the Urban Park Rangers for winter birding.',
         },
+        {
+          guid: '2330527',
+          title: 'New Year&#8217;s Day Sunrise Hike &amp; Meditation',
+          parkids: 'X092',
+          parknames: 'Van Cortlandt Park',
+          starttime: '2027-01-01T06:30:00.000',
+          endtime: '2027-01-01T08:30:00.000',
+          location: 'VCPA Learning Garden',
+          categories: 'Nature | Tours',
+          coordinates: '40.8861, -73.8975',
+          description: 'Join us for the 4th Annual Hatsuhinode.',
+        },
       ]),
       {
         status: 200,
@@ -64,9 +76,13 @@ test('fetchNYCParksPublicEvents excludes historic/indoor museum exhibits while k
     assert.ok(decodedUrl.includes("NOT lower(title) like '%museum exhibit%'"));
     assert.ok(decodedUrl.includes("NOT lower(title) like '%gallery exhibit%'"));
 
-    assert.strictEqual(result.count, 1);
+    assert.strictEqual(result.count, 2);
     assert.strictEqual(result.events[0].title, 'Bald Eagle Watch at Inwood Hill Park');
     assert.strictEqual(result.events[0].activityType, 'Birding & Wildlife');
+    assert.strictEqual(
+      result.events[1].title,
+      'New Year\u2019s Day Sunrise Hike & Meditation at Van Cortlandt Park'
+    );
   } finally {
     globalThis.fetch = originalFetch;
   }

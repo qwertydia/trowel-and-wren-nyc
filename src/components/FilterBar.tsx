@@ -16,6 +16,8 @@ import {
   Video,
   Hourglass,
   HandHeart,
+  Link2,
+  Check,
 } from 'lucide-react';
 import {
   Borough,
@@ -42,6 +44,8 @@ import { isBestForKids, isKidFocusedEvent, isVolunteerEvent } from '../utils/eve
 import { isVirtualEvent, getEventDurationMinutes } from '../utils/transitUtils';
 import { INITIAL_DATA_SOURCES } from '../services/feeds/registry';
 import { TransitSelector } from './TransitSelector';
+import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
+import { buildUrlWithFilters } from '../utils/filterUrlParams';
 
 interface FilterBarProps {
   filters: FilterState;
@@ -98,6 +102,12 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   events = [],
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const shareFiltersUrl =
+    typeof window !== 'undefined' ? buildUrlWithFilters(window.location.href, filters) : '';
+  const { copied: copiedFilterLink, copy: copyFilterLink } = useCopyToClipboard(
+    shareFiltersUrl,
+    2000
+  );
 
   // Compute counts of events matching each individual filter option
   const {
@@ -418,15 +428,45 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           </button>
 
           {activeFiltersCount > 0 && (
-            <button
-              type="button"
-              onClick={onResetFilters}
-              className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border border-stone-300 text-stone-700 hover:bg-stone-50 transition-colors cursor-pointer"
-              title="Reset all filters to defaults"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => copyFilterLink(shareFiltersUrl)}
+                className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border transition-colors cursor-pointer ${
+                  copiedFilterLink
+                    ? 'bg-emerald-700 border-emerald-700 text-white'
+                    : 'border-stone-300 text-stone-700 hover:bg-stone-50'
+                }`}
+                title="Copy direct link to these search filters"
+                aria-label={
+                  copiedFilterLink
+                    ? 'Direct link to filtered search copied'
+                    : 'Copy direct link to filtered search'
+                }
+              >
+                {copiedFilterLink ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Copied!</span>
+                  </>
+                ) : (
+                  <>
+                    <Link2 className="w-3.5 h-3.5 text-emerald-800" />
+                    <span>Copy link</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={onResetFilters}
+                className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border border-stone-300 text-stone-700 hover:bg-stone-50 transition-colors cursor-pointer"
+                title="Reset all filters to defaults"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset</span>
+              </button>
+            </>
           )}
         </div>
       </div>

@@ -56,41 +56,16 @@ import {
   buildAppRouteUrl,
   parseAppRoute,
 } from './utils/appRoutes';
+import {
+  DEFAULT_FILTERS,
+  VALID_ACTIVITY_TYPES,
+  buildUrlWithFilters,
+  isValidDataSourceFilter,
+  parseFiltersFromSearch,
+} from './utils/filterUrlParams';
 
 const STORAGE_FILTERS_KEY = 'wildnyc_filters_v1';
 const STORAGE_INTRO_SEEN_KEY = 'trowel_wren_seen_intro_v1';
-
-const DEFAULT_FILTERS: FilterState = {
-  searchQuery: '',
-  activityTypes: [],
-  locationTypes: [],
-  recurrence: 'All',
-  registrationTypes: [],
-  selectedOrg: '',
-  transitHubId: 'union_sq',
-  maxTransitMinutes: 0,
-  daysOfWeek: [], // Default to all days
-  startHour: 0,
-  endHour: 24,
-  allHours: true, // Default to all hours
-  nonprofitOnly: false,
-  dataSourceFilter: 'all',
-  kidFilter: 'default',
-  virtualFilter: 'all',
-  durationFilter: 'all',
-  volunteerFilter: 'all',
-};
-
-const VALID_ACTIVITY_TYPES = new Set<ActivityType>([
-  'Park Care & Cleanups',
-  'Tree Care & Forestry',
-  'Nature Walks',
-  'Birding & Wildlife',
-  'Workshops & Education',
-  'Coastal & Wetland Restoration',
-  'Garden Open Hours & Harvest',
-  'Family & Youth Nature',
-]);
 
 function loadSavedFilters(): FilterState {
   try {
@@ -105,11 +80,8 @@ function loadSavedFilters(): FilterState {
         ? parsed.transitHubId
         : DEFAULT_FILTERS.transitHubId;
 
-    const allowedDataSources = new Set(['all', ...Object.keys(INITIAL_DATA_SOURCES)]);
     const dataSourceFilter =
-      typeof parsed.dataSourceFilter === 'string' &&
-      allowedDataSources.has(parsed.dataSourceFilter) &&
-      !(parsed.dataSourceFilter === 'greenthumb-opendata' && !isGreenThumbSeason())
+      typeof parsed.dataSourceFilter === 'string' && isValidDataSourceFilter(parsed.dataSourceFilter)
         ? parsed.dataSourceFilter
         : DEFAULT_FILTERS.dataSourceFilter;
 
@@ -196,7 +168,18 @@ export default function App() {
     refreshIntervalHours: 6,
   });
 
-  const [filters, setFilters] = useState<FilterState>(() => loadSavedFilters());
+  const [{ initialFilters, hasUrlFilters }] = useState(() => {
+    try {
+      const parsed = parseFiltersFromSearch(window.location.search);
+      if (parsed.hasExplicitFilters) {
+        return { initialFilters: parsed.filters, hasUrlFilters: true };
+      }
+    } catch {
+      // ignore URL parse errors
+    }
+    return { initialFilters: loadSavedFilters(), hasUrlFilters: false };
+  });
+  const [filters, setFilters] = useState<FilterState>(initialFilters);
   const [initialRoute] = useState<AppRouteState>(() => {
     try {
       return parseAppRoute(window.location.search);
@@ -225,7 +208,11 @@ export default function App() {
   const [isSavedModalOpen, setIsSavedModalOpen] = useState(false);
   const [isIntroOpen, setIsIntroOpen] = useState<boolean>(() => {
     try {
-      if (parseSharedEventId(window.location.search) || initialRoute.hasExplicitRoute) {
+      if (
+        parseSharedEventId(window.location.search) ||
+        initialRoute.hasExplicitRoute ||
+        hasUrlFilters
+      ) {
         return false;
       }
       return localStorage.getItem(STORAGE_INTRO_SEEN_KEY) !== 'true';
@@ -306,6 +293,15 @@ export default function App() {
       localStorage.setItem(STORAGE_FILTERS_KEY, JSON.stringify(filters));
     } catch {
       // Ignore storage write errors
+    }
+
+    try {
+      const nextUrl = buildUrlWithFilters(window.location.href, filters);
+      if (nextUrl !== window.location.href) {
+        window.history.replaceState(null, '', nextUrl);
+      }
+    } catch {
+      // Ignore history errors
     }
   }, [filters]);
 
@@ -488,7 +484,7 @@ export default function App() {
     setPendingSharedEventId(null);
   }, [hasLoadedCache, pendingSharedEventId, events, liveEvents]);
 
-  // Keep active page, sub-tab, and event modal in sync with browser back/forward history changes
+  // Keep active page, sub-tab, filters, and event modal in sync with browser back/forward history changes
   useEffect(() => {
     const handlePopState = () => {
       const parsedRoute = parseAppRoute(window.location.search);
@@ -496,6 +492,9 @@ export default function App() {
       setAllEventsView(parsedRoute.allEventsView);
       setWeekendSubTab(parsedRoute.weekendSubTab);
       setResourceTab(parsedRoute.resourceTab);
+
+      const parsedFilters = parseFiltersFromSearch(window.location.search);
+      setFilters(parsedFilters.filters);
 
       const urlEventId = parseSharedEventId(window.location.search);
       if (!urlEventId) {

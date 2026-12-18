@@ -564,7 +564,9 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
                     href={`#org-${slug}`}
                     onClick={(e) => {
                       e.preventDefault();
-                      document.getElementById(`org-${slug}`)?.scrollIntoView({ behavior: 'smooth' });
+                      document
+                        .getElementById(`org-${slug}`)
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                     }}
                     className="px-2.5 py-1 bg-white hover:bg-stone-100 text-stone-700 font-medium rounded border border-stone-200 whitespace-nowrap shadow-2xs transition-colors"
                   >
@@ -593,7 +595,7 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
                   <div
                     key={group.borough}
                     id={`org-${slug}`}
-                    className="bg-white border border-stone-200 rounded-lg p-5 space-y-3.5 shadow-2xs scroll-mt-24"
+                    className="bg-white border border-stone-200 rounded-lg p-5 space-y-3.5 shadow-2xs scroll-mt-36 md:scroll-mt-28"
                   >
                     <div className="flex items-center justify-between border-b border-stone-100 pb-3">
                       <div className="flex items-center gap-2.5">
@@ -657,7 +659,30 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
               )}
             </div>
 
-            <div className="space-y-4">
+            {/* Section Anchor Jump Bar */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+              <span className="text-stone-400 font-medium whitespace-nowrap">Jump to section:</span>
+              {[
+                { id: 'feeds-nyc-open-data', label: 'NYC Open Data' },
+                { id: 'feeds-other-orgs', label: 'Data from Other Orgs' },
+              ].map((sec) => (
+                <a
+                  key={sec.id}
+                  href={`#${sec.id}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    document
+                      .getElementById(sec.id)
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  className="px-2.5 py-1 bg-white hover:bg-stone-100 text-stone-700 font-medium rounded border border-stone-200 whitespace-nowrap shadow-2xs transition-colors"
+                >
+                  {sec.label}
+                </a>
+              ))}
+            </div>
+
+            <div id="feeds-nyc-open-data" className="space-y-4 scroll-mt-36 md:scroll-mt-28">
               <h3 className="font-serif font-bold text-stone-900 text-sm border-b border-stone-200 pb-2">
                 NYC Open Data
               </h3>
@@ -667,7 +692,7 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
               {renderSectionCards(filteredOpenData)}
             </div>
 
-            <div className="space-y-4 pt-2">
+            <div id="feeds-other-orgs" className="space-y-4 pt-2 scroll-mt-36 md:scroll-mt-28">
               <h3 className="font-serif font-bold text-stone-900 text-sm border-b border-stone-200 pb-2">
                 Data from Other Orgs
               </h3>

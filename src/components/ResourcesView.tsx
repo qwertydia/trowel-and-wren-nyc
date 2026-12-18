@@ -663,8 +663,8 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
               <span className="text-stone-400 font-medium whitespace-nowrap">Jump to section:</span>
               {[
-                { id: 'feeds-nyc-open-data', label: 'NYC Open Data' },
                 { id: 'feeds-other-orgs', label: 'Data from Other Orgs' },
+                { id: 'feeds-nyc-open-data', label: 'NYC Open Data' },
               ].map((sec) => (
                 <a
                   key={sec.id}
@@ -682,7 +682,14 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
               ))}
             </div>
 
-            <div id="feeds-nyc-open-data" className="space-y-4 scroll-mt-36 md:scroll-mt-28">
+            <div id="feeds-other-orgs" className="space-y-4 scroll-mt-36 md:scroll-mt-28">
+              <h3 className="font-serif font-bold text-stone-900 text-sm border-b border-stone-200 pb-2">
+                Data from Other Orgs
+              </h3>
+              {renderSectionCards(filteredOtherOrgs)}
+            </div>
+
+            <div id="feeds-nyc-open-data" className="space-y-4 pt-2 scroll-mt-36 md:scroll-mt-28">
               <h3 className="font-serif font-bold text-stone-900 text-sm border-b border-stone-200 pb-2">
                 NYC Open Data
               </h3>
@@ -690,13 +697,6 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
                 Live API feeds and datasets are from the official NYC Open Data portal (<a href="https://www.nyc.gov/opendata" target="_blank" rel="noopener noreferrer" className="text-emerald-800 font-semibold hover:underline">www.nyc.gov/opendata</a>).
               </p>
               {renderSectionCards(filteredOpenData)}
-            </div>
-
-            <div id="feeds-other-orgs" className="space-y-4 pt-2 scroll-mt-36 md:scroll-mt-28">
-              <h3 className="font-serif font-bold text-stone-900 text-sm border-b border-stone-200 pb-2">
-                Data from Other Orgs
-              </h3>
-              {renderSectionCards(filteredOtherOrgs)}
             </div>
           </div>
         )}

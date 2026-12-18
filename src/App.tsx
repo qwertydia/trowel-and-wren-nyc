@@ -46,6 +46,16 @@ import {
   parseSharedEventId,
   resolveSharedEvent,
 } from './utils/eventLinks';
+import {
+  AppRouteState,
+  ByDateSubView,
+  DEFAULT_APP_ROUTE,
+  MainPageTab,
+  ResourceSectionTab,
+  WeekendSubView,
+  buildAppRouteUrl,
+  parseAppRoute,
+} from './utils/appRoutes';
 
 const STORAGE_FILTERS_KEY = 'wildnyc_filters_v1';
 const STORAGE_INTRO_SEEN_KEY = 'trowel_wren_seen_intro_v1';
@@ -187,8 +197,17 @@ export default function App() {
   });
 
   const [filters, setFilters] = useState<FilterState>(() => loadSavedFilters());
-  const [activeTab, setActiveTab] = useState<'cards' | 'map' | 'schedule' | 'sources' | 'resources'>('cards');
-  const [allEventsView, setAllEventsView] = useState<'calendar' | 'grid'>('calendar');
+  const [initialRoute] = useState<AppRouteState>(() => {
+    try {
+      return parseAppRoute(window.location.search);
+    } catch {
+      return DEFAULT_APP_ROUTE;
+    }
+  });
+  const [activeTab, setActiveTab] = useState<MainPageTab>(initialRoute.activeTab);
+  const [allEventsView, setAllEventsView] = useState<ByDateSubView>(initialRoute.allEventsView);
+  const [weekendSubTab, setWeekendSubTab] = useState<WeekendSubView>(initialRoute.weekendSubTab);
+  const [resourceTab, setResourceTab] = useState<ResourceSectionTab>(initialRoute.resourceTab);
   const [selectedEvent, setSelectedEvent] = useState<NatureEvent | null>(null);
   const [hasLoadedCache, setHasLoadedCache] = useState(false);
   const [pendingSharedEventId, setPendingSharedEventId] = useState<string | null>(() => {
@@ -206,7 +225,7 @@ export default function App() {
   const [isSavedModalOpen, setIsSavedModalOpen] = useState(false);
   const [isIntroOpen, setIsIntroOpen] = useState<boolean>(() => {
     try {
-      if (parseSharedEventId(window.location.search)) {
+      if (parseSharedEventId(window.location.search) || initialRoute.hasExplicitRoute) {
         return false;
       }
       return localStorage.getItem(STORAGE_INTRO_SEEN_KEY) !== 'true';
@@ -401,6 +420,32 @@ export default function App() {
   const currentHub =
     TRANSIT_HUBS.find((h) => h.id === filters.transitHubId) || TRANSIT_HUBS[0];
 
+  const navigateRoute = (
+    next: Partial<
+      Pick<AppRouteState, 'activeTab' | 'allEventsView' | 'weekendSubTab' | 'resourceTab'>
+    >
+  ) => {
+    const nextState = {
+      activeTab: next.activeTab ?? activeTab,
+      allEventsView: next.allEventsView ?? allEventsView,
+      weekendSubTab: next.weekendSubTab ?? weekendSubTab,
+      resourceTab: next.resourceTab ?? resourceTab,
+    };
+    setActiveTab(nextState.activeTab);
+    setAllEventsView(nextState.allEventsView);
+    setWeekendSubTab(nextState.weekendSubTab);
+    setResourceTab(nextState.resourceTab);
+
+    try {
+      const nextUrl = buildAppRouteUrl(window.location.href, nextState);
+      if (nextUrl !== window.location.href) {
+        window.history.pushState(null, '', nextUrl);
+      }
+    } catch {
+      // ignore history errors
+    }
+  };
+
   const handleSelectEvent = (evt: NatureEvent) => {
     setSharedEventNotice(null);
     setSelectedEvent(evt);
@@ -443,9 +488,15 @@ export default function App() {
     setPendingSharedEventId(null);
   }, [hasLoadedCache, pendingSharedEventId, events, liveEvents]);
 
-  // Keep modal in sync with browser back/forward history changes
+  // Keep active page, sub-tab, and event modal in sync with browser back/forward history changes
   useEffect(() => {
     const handlePopState = () => {
+      const parsedRoute = parseAppRoute(window.location.search);
+      setActiveTab(parsedRoute.activeTab);
+      setAllEventsView(parsedRoute.allEventsView);
+      setWeekendSubTab(parsedRoute.weekendSubTab);
+      setResourceTab(parsedRoute.resourceTab);
+
       const urlEventId = parseSharedEventId(window.location.search);
       if (!urlEventId) {
         setSelectedEvent(null);
@@ -467,7 +518,7 @@ export default function App() {
       {/* Top Bar following Top Bar Contract */}
       <Header
         activeTab={activeTab}
-        setActiveTab={setActiveTab}
+        setActiveTab={(tab) => navigateRoute({ activeTab: tab })}
         savedCount={savedEventsList.length}
         onOpenSaved={() => setIsSavedModalOpen(true)}
         onOpenGuide={() => setIsIntroOpen(true)}
@@ -501,7 +552,9 @@ export default function App() {
           />
         ) : activeTab === 'resources' ? (
           <ResourcesView
-            onOpenDataSourcesTab={() => setActiveTab('sources')}
+            activeTab={resourceTab}
+            onTabChange={(tab) => navigateRoute({ activeTab: 'resources', resourceTab: tab })}
+            onOpenDataSourcesTab={() => navigateRoute({ activeTab: 'sources' })}
           />
         ) : (
           <>
@@ -552,7 +605,7 @@ export default function App() {
                       <div className="inline-flex items-center gap-1 bg-stone-100 p-1 rounded-lg border border-stone-200/80">
                         <button
                           type="button"
-                          onClick={() => setAllEventsView('calendar')}
+                          onClick={() => navigateRoute({ activeTab: 'cards', allEventsView: 'calendar' })}
                           className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                             allEventsView === 'calendar'
                               ? 'bg-stone-900 text-white shadow-xs'
@@ -564,7 +617,7 @@ export default function App() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setAllEventsView('grid')}
+                          onClick={() => navigateRoute({ activeTab: 'cards', allEventsView: 'grid' })}
                           className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                             allEventsView === 'grid'
                               ? 'bg-stone-900 text-white shadow-xs'
@@ -621,6 +674,8 @@ export default function App() {
                   events={events}
                   transitHubId={filters.transitHubId}
                   onSelectEvent={handleSelectEvent}
+                  activeView={weekendSubTab}
+                  onViewChange={(view) => navigateRoute({ activeTab: 'schedule', weekendSubTab: view })}
                 />
               </section>
             )}

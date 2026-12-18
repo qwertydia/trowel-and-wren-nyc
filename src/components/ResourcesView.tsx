@@ -15,13 +15,17 @@ import {
   MapPin,
   Globe,
   RefreshCw,
+  Link2,
+  Check,
 } from 'lucide-react';
+import { ResourceSectionTab, buildAppRouteUrl } from '../utils/appRoutes';
+import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
 
 interface ResourcesViewProps {
   onOpenDataSourcesTab?: () => void;
+  activeTab?: ResourceSectionTab;
+  onTabChange?: (tab: ResourceSectionTab) => void;
 }
-
-type ResourceSectionTab = 'portals' | 'organizations' | 'feeds';
 
 interface ResourceItem {
   name: string;
@@ -291,9 +295,30 @@ const BOROUGH_ORGANIZATION_GROUPS: BoroughOrgGroup[] = [
 
 export const ResourcesView: React.FC<ResourcesViewProps> = ({
   onOpenDataSourcesTab,
+  activeTab: controlledActiveTab,
+  onTabChange,
 }) => {
-  const [activeTab, setActiveTab] = useState<ResourceSectionTab>('portals');
+  const [internalActiveTab, setInternalActiveTab] = useState<ResourceSectionTab>('portals');
+  const activeTab = controlledActiveTab ?? internalActiveTab;
+  const setActiveTab = (tab: ResourceSectionTab) => {
+    if (onTabChange) {
+      onTabChange(tab);
+    } else {
+      setInternalActiveTab(tab);
+    }
+  };
   const [searchQuery, setSearchQuery] = useState('');
+  const { copied: copiedTabLink, copy: copyTabUrl } = useCopyToClipboard(activeTab, 2000);
+
+  const handleCopyTabLink = async () => {
+    const shareUrl = buildAppRouteUrl(window.location.href, {
+      activeTab: 'resources',
+      allEventsView: 'calendar',
+      weekendSubTab: 'map',
+      resourceTab: activeTab,
+    });
+    await copyTabUrl(shareUrl);
+  };
 
   const filterList = (items: ResourceItem[]) => {
     const q = searchQuery.trim().toLowerCase();
@@ -484,6 +509,30 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
           <span className="text-[10px] font-mono bg-stone-200 text-stone-700 px-1.5 py-0.5 rounded-full ml-1">
             {filteredOpenData.length + filteredOtherOrgs.length}
           </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleCopyTabLink}
+          className={`ml-auto mb-1.5 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            copiedTabLink
+              ? 'bg-emerald-700 border-emerald-700 text-white'
+              : 'bg-white border-stone-200 text-stone-600 hover:text-stone-900 hover:bg-stone-50'
+          }`}
+          title="Copy direct link to this Resources tab"
+          aria-label={copiedTabLink ? 'Direct tab link copied' : 'Copy direct link to this tab'}
+        >
+          {copiedTabLink ? (
+            <>
+              <Check className="w-3.5 h-3.5" />
+              <span>Copied link!</span>
+            </>
+          ) : (
+            <>
+              <Link2 className="w-3.5 h-3.5 text-emerald-800" />
+              <span>Copy link</span>
+            </>
+          )}
         </button>
       </div>
 

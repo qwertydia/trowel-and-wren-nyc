@@ -12,14 +12,26 @@ interface ScheduleViewProps {
   events: NatureEvent[];
   transitHubId: string;
   onSelectEvent: (event: NatureEvent) => void;
+  activeView?: 'map' | 'list';
+  onViewChange?: (view: 'map' | 'list') => void;
 }
 
 export const ScheduleView: React.FC<ScheduleViewProps> = ({
   events,
   transitHubId,
   onSelectEvent,
+  activeView,
+  onViewChange,
 }) => {
-  const [weekendSubTab, setWeekendSubTab] = useState<'map' | 'list'>('map');
+  const [internalWeekendSubTab, setInternalWeekendSubTab] = useState<'map' | 'list'>('map');
+  const weekendSubTab = activeView ?? internalWeekendSubTab;
+  const setWeekendSubTab = (view: 'map' | 'list') => {
+    if (onViewChange) {
+      onViewChange(view);
+    } else {
+      setInternalWeekendSubTab(view);
+    }
+  };
   const [mapBorough, setMapBorough] = useState<Borough | 'All'>('All');
 
   const weekendRange = useMemo(() => getCurrentWeekendRange(), []);

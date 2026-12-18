@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect } from 'react';
 import {
   X,
   Calendar,
@@ -22,6 +22,7 @@ import {
   buildEventShareUrl,
 } from '../utils/eventLinks';
 import { isBestForKids, isVolunteerEvent } from '../utils/eventAudienceFilters';
+import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
 
 interface EventModalProps {
   event: NatureEvent | null;
@@ -68,24 +69,7 @@ export const EventModal: React.FC<EventModalProps> = ({
   isSaved,
   onToggleSave,
 }) => {
-  const [copiedLink, setCopiedLink] = useState(false);
-  const copyTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    setCopiedLink(false);
-    if (copyTimerRef.current !== null) {
-      window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = null;
-    }
-  }, [event?.id]);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-    };
-  }, []);
+  const { copied: copiedLink, copy: copyShareUrl } = useCopyToClipboard(event?.id);
 
   useEffect(() => {
     if (!event) return;
@@ -115,46 +99,6 @@ export const EventModal: React.FC<EventModalProps> = ({
     (event.dataSourceId === 'greenthumb-opendata' ||
       event.locationType === 'Community Garden') &&
     !isGreenThumbSeason();
-
-  const markCopied = () => {
-    setCopiedLink(true);
-    if (copyTimerRef.current !== null) {
-      window.clearTimeout(copyTimerRef.current);
-    }
-    copyTimerRef.current = window.setTimeout(() => {
-      setCopiedLink(false);
-      copyTimerRef.current = null;
-    }, 2200);
-  };
-
-  const copyShareUrl = async (shareUrl: string) => {
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        markCopied();
-        return;
-      }
-    } catch {
-      // Fall through to legacy textarea copy fallback
-    }
-
-    try {
-      const textarea = document.createElement('textarea');
-      textarea.value = shareUrl;
-      textarea.setAttribute('readonly', '');
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      const ok = document.execCommand('copy');
-      document.body.removeChild(textarea);
-      if (ok) {
-        markCopied();
-      }
-    } catch {
-      // Ignore copy errors if blocked by browser permissions
-    }
-  };
 
   const handleShare = async () => {
     const shareUrl = buildEventShareUrl(event.id, window.location.href);

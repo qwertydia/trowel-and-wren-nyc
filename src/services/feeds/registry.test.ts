@@ -6,7 +6,11 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import { INITIAL_DATA_SOURCES } from './registry.ts';
-import { FEED_RUNNERS } from './feedRunners.ts';
+import {
+  FEED_RUNNERS,
+  NONPROFIT_PARTNER_EVENT_SOURCE_IDS,
+  partitionFeedRunnerWaves,
+} from './feedRunners.ts';
 
 test('INITIAL_DATA_SOURCES registers NYC OpenData feeds', () => {
   const gt = INITIAL_DATA_SOURCES['greenthumb-opendata'];
@@ -68,6 +72,23 @@ test('FEED_RUNNERS covers every source defined in INITIAL_DATA_SOURCES', () => {
   const metadataIds = Object.keys(INITIAL_DATA_SOURCES).sort();
   const runnerIds = FEED_RUNNERS.map((r) => r.id).sort();
   assert.deepStrictEqual(runnerIds, metadataIds);
+});
+
+test('partitionFeedRunnerWaves prioritizes nonprofit partners ahead of NYC Parks Public and Permitted feeds', () => {
+  const waves = partitionFeedRunnerWaves(FEED_RUNNERS);
+  assert.strictEqual(waves.length, 3);
+  const wave1Ids = waves[0].map((r) => r.id);
+  for (const nonprofitId of NONPROFIT_PARTNER_EVENT_SOURCE_IDS) {
+    assert.ok(wave1Ids.includes(nonprofitId), `${nonprofitId} runs in wave 1`);
+  }
+  assert.deepStrictEqual(
+    waves[1].map((r) => r.id),
+    ['nycparks-opendata']
+  );
+  assert.deepStrictEqual(
+    waves[2].map((r) => r.id),
+    ['nycparks-permits-opendata']
+  );
 });
 
 test('INITIAL_DATA_SOURCES registers NYC Bird Alliance metadata', () => {

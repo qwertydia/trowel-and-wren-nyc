@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import {
   INITIAL_DATA_SOURCES,
   FEED_RUNNERS,
-  deduplicatePermittedAgainstPublic,
+  partitionFeedRunnerWaves,
+  deduplicateEventsAgainstPreferred,
   formatDateToFriendly,
 } from './src/services/dataSourceManager.ts';
 import type { FeedRunnerConfig, FeedPullResult } from './src/services/dataSourceManager.ts';
@@ -61,8 +62,6 @@ function clampBatchSize(raw: unknown): number {
     ? Math.floor(raw)
     : DEFAULT_BATCH_SIZE;
 }
-
-const PUBLIC_PARKS_SOURCE_ID = 'nycparks-opendata';
 
 function sanitizeSourceId(raw: unknown): string | undefined {
   return typeof raw === 'string' && Object.prototype.hasOwnProperty.call(INITIAL_DATA_SOURCES, raw)
@@ -171,28 +170,45 @@ async function runBackendPipeline(options?: {
     for (const runner of targetedRunners) {
       lastSourceAttemptMs[runner.id] = attemptStartMs;
     }
-    const phaseOneRunners = targetedRunners.filter((r) => !r.deduplicateAgainstPublicParks);
-    const phaseTwoRunners = targetedRunners.filter((r) => r.deduplicateAgainstPublicParks);
+    const targetedSet = new Set(targetedRunners.map((r) => r.id));
+    const targetedWaves = partitionFeedRunnerWaves(targetedRunners);
+    const changedSourceIds = new Set<string>();
 
     let failedCount = 0;
 
-    const applySettledRunners = (
-      runners: FeedRunnerConfig[],
-      settled: PromiseSettledResult<FeedPullResult>[],
-      existingPublicEvents?: NatureEvent[]
-    ) => {
-      runners.forEach((runner, idx) => {
+    const getPreferredEventsForRunner = (runner: FeedRunnerConfig): NatureEvent[] => {
+      const depIds = runner.deduplicateAgainstSourceIds;
+      if (!depIds || depIds.length === 0) return [];
+      const depSet = new Set(depIds);
+      return nextEvents.filter((e) => Boolean(e.dataSourceId && depSet.has(e.dataSourceId)));
+    };
+
+    for (const wave of targetedWaves) {
+      const settled = await Promise.allSettled(
+        wave.map((runner) =>
+          runner.fetcher({
+            batchSize,
+            existingPublicEvents: runner.deduplicateAgainstSourceIds?.length
+              ? getPreferredEventsForRunner(runner)
+              : undefined,
+          })
+        )
+      );
+
+      wave.forEach((runner, idx) => {
         const result = settled[idx];
         const baseMeta = updatedSources[runner.id];
         if (!baseMeta) return;
 
         if (result.status === 'fulfilled') {
+          const preferredEvents = getPreferredEventsForRunner(runner);
           const events =
-            runner.deduplicateAgainstPublicParks && existingPublicEvents
-              ? deduplicatePermittedAgainstPublic(existingPublicEvents, result.value.events)
+            preferredEvents.length > 0
+              ? deduplicateEventsAgainstPreferred(preferredEvents, result.value.events)
               : result.value.events;
 
           nextEvents = [...nextEvents.filter((e) => e.dataSourceId !== runner.id), ...events];
+          changedSourceIds.add(runner.id);
           updatedSources[runner.id] = {
             ...baseMeta,
             status: 'synced',
@@ -215,43 +231,27 @@ async function runBackendPipeline(options?: {
           };
         }
       });
-    };
-
-    if (phaseOneRunners.length > 0) {
-      const phaseOneSettled = await Promise.allSettled(
-        phaseOneRunners.map((runner) => runner.fetcher({ batchSize }))
-      );
-      applySettledRunners(phaseOneRunners, phaseOneSettled);
     }
 
-    const currentPublicEvents = nextEvents.filter(
-      (e) => e.dataSourceId === PUBLIC_PARKS_SOURCE_ID
-    );
-
-    if (phaseTwoRunners.length > 0) {
-      const phaseTwoSettled = await Promise.allSettled(
-        phaseTwoRunners.map((runner) =>
-          runner.fetcher({ batchSize, existingPublicEvents: currentPublicEvents })
-        )
-      );
-      applySettledRunners(phaseTwoRunners, phaseTwoSettled, currentPublicEvents);
-    }
-
-    // If only public parks events were refreshed, re-deduplicate cached dependent feeds
-    const refreshedPublicParks = phaseOneRunners.some((r) => r.id === PUBLIC_PARKS_SOURCE_ID);
-    if (refreshedPublicParks) {
-      for (const runner of FEED_RUNNERS) {
-        if (!runner.deduplicateAgainstPublicParks) continue;
-        if (phaseTwoRunners.some((p2) => p2.id === runner.id)) continue;
+    // Re-deduplicate cached dependent feeds when any higher-priority source refreshed
+    for (const wave of partitionFeedRunnerWaves(FEED_RUNNERS)) {
+      for (const runner of wave) {
+        if (targetedSet.has(runner.id)) continue;
+        const depIds = runner.deduplicateAgainstSourceIds;
+        if (!depIds || depIds.length === 0) continue;
+        if (!depIds.some((depId) => changedSourceIds.has(depId))) continue;
 
         const existingForFeed = nextEvents.filter((e) => e.dataSourceId === runner.id);
         if (existingForFeed.length === 0) continue;
 
-        const deduped = deduplicatePermittedAgainstPublic(currentPublicEvents, existingForFeed);
+        const preferredEvents = getPreferredEventsForRunner(runner);
+        const deduped = deduplicateEventsAgainstPreferred(preferredEvents, existingForFeed);
         nextEvents = [...nextEvents.filter((e) => e.dataSourceId !== runner.id), ...deduped];
+        changedSourceIds.add(runner.id);
         updatedSources[runner.id] = {
           ...updatedSources[runner.id],
           recordCount: deduped.length,
+          statusMessage: `Shared server cache: ${deduped.length} records`,
         };
       }
     }

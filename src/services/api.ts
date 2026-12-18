@@ -18,7 +18,11 @@ export { fetchVanCortlandtEvents } from './feeds/vanCortlandtFeed.ts';
 export { fetchLesEcologyEvents } from './feeds/lesEcologyFeed.ts';
 export { fetchCentralParkWinterBirdingEvents } from './feeds/centralParkWinterBirdingFeed.ts';
 export { fetchNycBirdAllianceEvents } from './feeds/nycBirdAllianceFeed.ts';
-export { FEED_RUNNERS } from './feeds/feedRunners.ts';
+export {
+  FEED_RUNNERS,
+  NONPROFIT_PARTNER_EVENT_SOURCE_IDS,
+  partitionFeedRunnerWaves,
+} from './feeds/feedRunners.ts';
 export type { FeedRunnerConfig, FeedPullResult } from './feeds/feedRunners.ts';
 export {
   fetchSharedEventsCache,

@@ -108,39 +108,42 @@ export function createEventContentKey(event: {
 }
 
 /**
- * Deduplicate NYC Parks Permitted Events (tvpp-9vvx) against richer 14-day Public Events (w3wp-dpdi)
- * and within the permitted events list itself.
+ * Deduplicate secondary events (e.g. NYC Parks Public/Permitted listings) against higher-priority
+ * preferred events (e.g. nonprofit partner calendars or richer public listings) and within the
+ * secondary events list itself.
  */
-export function deduplicatePermittedAgainstPublic(
-  publicEvents: NatureEvent[],
-  permitEvents: NatureEvent[]
+export function deduplicateEventsAgainstPreferred(
+  preferredEvents: NatureEvent[],
+  secondaryEvents: NatureEvent[]
 ): NatureEvent[] {
-  const publicByDate = new Map<string, NatureEvent[]>();
-  for (const pub of publicEvents) {
-    if (!pub.nextDate) continue;
-    const list = publicByDate.get(pub.nextDate) || [];
-    list.push(pub);
-    publicByDate.set(pub.nextDate, list);
+  const preferredByDate = new Map<string, NatureEvent[]>();
+  for (const preferred of preferredEvents) {
+    if (!preferred.nextDate) continue;
+    const list = preferredByDate.get(preferred.nextDate) || [];
+    list.push(preferred);
+    preferredByDate.set(preferred.nextDate, list);
   }
 
   const seenContentKeys = new Set<string>();
-  const dedupedPermits: NatureEvent[] = [];
+  const dedupedSecondary: NatureEvent[] = [];
 
-  for (const permit of permitEvents) {
-    const sameDayPublic = publicByDate.get(permit.nextDate) || [];
-    if (sameDayPublic.some((pub) => areSameParksSession(permit, pub))) {
+  for (const candidate of secondaryEvents) {
+    const sameDayPreferred = preferredByDate.get(candidate.nextDate) || [];
+    if (sameDayPreferred.some((preferred) => areSameParksSession(candidate, preferred))) {
       continue;
     }
 
-    const contentKey = createEventContentKey(permit);
+    const contentKey = createEventContentKey(candidate);
 
     if (seenContentKeys.has(contentKey)) {
       continue;
     }
     seenContentKeys.add(contentKey);
-    dedupedPermits.push(permit);
+    dedupedSecondary.push(candidate);
   }
 
-  dedupedPermits.sort((a, b) => (a.nextDate || '').localeCompare(b.nextDate || ''));
-  return dedupedPermits;
+  dedupedSecondary.sort((a, b) => (a.nextDate || '').localeCompare(b.nextDate || ''));
+  return dedupedSecondary;
 }
+
+export const deduplicatePermittedAgainstPublic = deduplicateEventsAgainstPreferred;

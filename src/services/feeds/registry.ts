@@ -47,7 +47,7 @@ export const INITIAL_DATA_SOURCES: Record<string, DataSourceMetadata> = {
     status: 'idle',
     statusMessage: 'Ready for on-demand pull from NYC OpenData',
     updateFrequency: 'Daily (14-Day Window)',
-    description: 'Official NYC Parks public calendar for the upcoming 14 days, including Urban Park Rangers tours, birding walks, forestry workshops, and volunteer stewardship. Includes rich descriptions, category tags, RSVP links, and exact coordinates.',
+    description: 'Official NYC Parks public calendar for the upcoming 14 days, including Urban Park Rangers tours, birding walks, forestry workshops, and volunteer stewardship. Includes rich descriptions, category tags, RSVP links, and exact coordinates (deduplicated against nonprofit partner calendars so partner hosts take precedence).',
     fieldsUsed: ['title', 'description', 'link', 'registration_url', 'parknames', 'location', 'coordinates', 'starttime', 'endtime', 'categories', 'parkids', 'guid'],
   },
   'nycparks-permits-opendata': {
@@ -67,7 +67,7 @@ export const INITIAL_DATA_SOURCES: Record<string, DataSourceMetadata> = {
     status: 'idle',
     statusMessage: 'Ready for on-demand pull from NYC OpenData',
     updateFrequency: 'Daily (30-Day Window)',
-    description: 'Permitted special events in NYC Parks filtered to nature, community gardens, hikes, birding, and stewardship across a 30-day lookahead. Complements w3wp-dpdi by adding external permitted events and dates beyond 14 days (deduplicated against Public Events).',
+    description: 'Permitted special events in NYC Parks filtered to nature, community gardens, hikes, birding, and stewardship across a 30-day lookahead. Complements w3wp-dpdi by adding external permitted events and dates beyond 14 days (deduplicated against nonprofit partner calendars and NYC Parks Public Events).',
     fieldsUsed: ['event_id', 'event_name', 'event_agency', 'event_type', 'event_borough', 'event_location', 'start_date_time', 'end_date_time'],
   },
   'harlem-grown': {

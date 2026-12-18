@@ -14,6 +14,7 @@ import { NatureEvent } from '../types/natureEvents';
 import { getEventTimeBreakdown } from '../utils/transitUtils';
 import { resolveEventDetailsLink } from '../utils/eventLinks';
 import { isBestForKids, isVolunteerEvent } from '../utils/eventAudienceFilters';
+import { isDatedSessionSchedule } from '../utils/eventTimeFilters';
 import { INITIAL_DATA_SOURCES } from '../services/feeds/registry';
 
 interface EventCardProps {
@@ -33,6 +34,7 @@ export const EventCard: React.FC<EventCardProps> = ({
 }) => {
   const timeBreakdown = getEventTimeBreakdown(event, transitHubId);
   const { url: eventDetailsUrl, cardLabel, cardTitle } = resolveEventDetailsLink(event);
+  const hasDatedSchedule = isDatedSessionSchedule(event.scheduleDetails);
 
   return (
     <article className="group bg-white border border-stone-200 rounded-lg overflow-hidden flex flex-col hover:border-stone-400 transition-all duration-200 shadow-xs">
@@ -160,14 +162,14 @@ export const EventCard: React.FC<EventCardProps> = ({
                   {event.scheduleDetails || 'Hours not listed (see official page)'}
                 </span>
               </div>
-              {event.recurrence === 'One-time' && (
+              {(event.recurrence === 'One-time' || hasDatedSchedule) && (
                 <span className="font-semibold text-emerald-800 bg-emerald-50/80 border border-emerald-200/50 px-2 py-0.5 rounded text-[11px] shrink-0">
                   {event.registrationType}
                 </span>
               )}
             </div>
 
-            {event.recurrence !== 'One-time' && (
+            {event.recurrence !== 'One-time' && !hasDatedSchedule && (
               <div className="flex items-center justify-between text-stone-600">
                 <div className="flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-stone-400 shrink-0" />

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { Borough, LocationType, ActivityType } from '../types/natureEvents.ts';
+import type { Borough, LocationType, ActivityType, RecurrenceType } from '../types/natureEvents.ts';
 import { TRANSIT_HUBS } from '../data/transitHubs.ts';
 import { KNOWN_PARK_COORDS } from '../data/knownParks.ts';
 
@@ -328,6 +328,60 @@ export function classifyIsVolunteer(
   }
 
   return false;
+}
+
+const WEEKDAY_TOKEN = '(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)';
+const MONTHLY_ORDINAL_WEEKDAY_RE = new RegExp(
+  `\\b(?:first|1st|second|2nd|third|3rd|fourth|4th|last)\\s+${WEEKDAY_TOKEN}s?\\b`,
+  'i'
+);
+const MONTHLY_EXPLICIT_RE = /\b(?:monthly|every\s+month|once\s+a\s+month)\b/i;
+const BIWEEKLY_RE = new RegExp(
+  `\\b(?:bi-?weekly|every\\s+other\\s+(?:week|${WEEKDAY_TOKEN}s?)|twice\\s+a\\s+month)\\b`,
+  'i'
+);
+const WEEKLY_EXPLICIT_RE = new RegExp(
+  `\\b(?:weekly|every\\s+week|on\\s+a\\s+weekly\\s+basis|(?:every|weekly\\s+on)\\s+${WEEKDAY_TOKEN}s?)\\b`,
+  'i'
+);
+const HOLIDAY_WEEKDAY_TITLE_RE =
+  /\b(?:good\s+friday|black\s+friday|easter\s+sunday|palm\s+sunday|ash\s+wednesday|fat\s+tuesday|cyber\s+monday|super\s+tuesday)\b/gi;
+const DATED_WEEKDAY_TITLE_RE = new RegExp(
+  `\\b${WEEKDAY_TOKEN},?\\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\\d{1,2}\\/\\d{1,2})\\b`,
+  'gi'
+);
+const SERIES_WEEKDAY_TITLE_RE = new RegExp(`\\b${WEEKDAY_TOKEN}(?:'?s|s)?\\b`, 'i');
+
+export function classifyRecurrence(
+  title: string,
+  categories: string = '',
+  description: string = '',
+  scheduleDetails: string = ''
+): RecurrenceType {
+  const cleanTitle = (title || '').trim();
+  const combined = `${cleanTitle} ${categories || ''} ${description || ''} ${scheduleDetails || ''}`;
+
+  if (MONTHLY_ORDINAL_WEEKDAY_RE.test(combined) || MONTHLY_EXPLICIT_RE.test(combined)) {
+    return 'Monthly';
+  }
+
+  if (BIWEEKLY_RE.test(combined)) {
+    return 'Bi-weekly';
+  }
+
+  if (WEEKLY_EXPLICIT_RE.test(combined)) {
+    return 'Weekly';
+  }
+
+  const sanitizedTitle = cleanTitle
+    .replace(HOLIDAY_WEEKDAY_TITLE_RE, ' ')
+    .replace(DATED_WEEKDAY_TITLE_RE, ' ');
+
+  if (SERIES_WEEKDAY_TITLE_RE.test(sanitizedTitle)) {
+    return 'Weekly';
+  }
+
+  return 'One-time';
 }
 
 export function classifyParkLocationType(venueName: string, locationLabel: string): LocationType {

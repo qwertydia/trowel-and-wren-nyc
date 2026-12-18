@@ -11,6 +11,7 @@ import {
   computeDurationFromHoursString,
   classifyParkActivityType,
   classifyIsVolunteer,
+  classifyRecurrence,
   inferBoroughFromCoords,
   parseCoordinatePair,
   parseEventTimeRange,
@@ -65,6 +66,73 @@ test('classifyIsVolunteer identifies volunteer shifts separately from activity t
   assert.strictEqual(classifyIsVolunteer('Reflections of a Collision Monitor', 'Lectures', 'NYC Bird Alliance Lecture Series with Project Safe Flight Volunteers help study collisions.'), false);
   assert.strictEqual(classifyIsVolunteer('Garden', '', 'Managed by a dedicated group of volunteers.', 'greenthumb-opendata'), false);
   assert.strictEqual(classifyIsVolunteer('Garden', '', 'We have volunteer day every Saturday from 10 am to 4 pm.', 'greenthumb-opendata'), true);
+});
+
+test('classifyRecurrence infers Weekly, Monthly, Bi-weekly, and One-time series accurately', () => {
+  assert.strictEqual(
+    classifyRecurrence('Trail Work Thursdays: Volunteer Trail Care at Van Cortlandt Park'),
+    'Weekly'
+  );
+  assert.strictEqual(
+    classifyRecurrence('Trail Work Thursday Volunteer Stewardship at Van Cortlandt Park'),
+    'Weekly'
+  );
+  assert.strictEqual(
+    classifyRecurrence('Restoration Fridays at Highland Park'),
+    'Weekly'
+  );
+  assert.strictEqual(
+    classifyRecurrence('Floodplain Forest Fridays: Volunteer Tree Planting at Van Cortlandt Park'),
+    'Weekly'
+  );
+  assert.strictEqual(
+    classifyRecurrence('Thursday Morning Mushroom Growing at Harlem Grown'),
+    'Weekly'
+  );
+  assert.strictEqual(
+    classifyRecurrence('Friday Hydroponics'),
+    'Weekly'
+  );
+  assert.strictEqual(
+    classifyRecurrence(
+      "Winter Composting with Big Reuse at Randall's Island Park",
+      'Gardening',
+      "Compost with Big Reuse at Randall's Island Urban Farm, weekly on Saturdays!"
+    ),
+    'Weekly'
+  );
+  assert.strictEqual(
+    classifyRecurrence(
+      '127th Street Weekday Farm Stand Early Bird',
+      '',
+      'Offers fresh produce on a weekly basis every Wednesday at our 127th Street location.'
+    ),
+    'Weekly'
+  );
+  assert.strictEqual(
+    classifyRecurrence('Third Thursday Clean Ups at Washington Square Park'),
+    'Monthly'
+  );
+  assert.strictEqual(
+    classifyRecurrence('First Saturday Bird Walk at Prospect Park'),
+    'Monthly'
+  );
+  assert.strictEqual(
+    classifyRecurrence('Bi-weekly Forest Restoration at Inwood Hill Park'),
+    'Bi-weekly'
+  );
+  assert.strictEqual(
+    classifyRecurrence('Good Friday Nature Hike at Pelham Bay Park'),
+    'One-time'
+  );
+  assert.strictEqual(
+    classifyRecurrence('127th Annual Christmas Bird Count', 'Birding', 'Held every year across NYC.'),
+    'One-time'
+  );
+  assert.strictEqual(
+    classifyRecurrence('First Day Hike at Hunter’s Point South Park'),
+    'One-time'
+  );
 });
 
 test('inferBoroughFromCoords estimates borough correctly', () => {

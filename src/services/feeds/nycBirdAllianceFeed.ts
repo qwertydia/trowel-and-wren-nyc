@@ -19,6 +19,7 @@ import {
   resolveParkCoordinates,
   classifyParkActivityType,
   classifyIsVolunteer,
+  classifyRecurrence,
   classifyParkLocationType,
   getBoroughCenter,
 } from '../geocoding.ts';
@@ -308,7 +309,7 @@ export async function fetchNycBirdAllianceEvents(options: DynamicPullOptions = {
       coordinates: coords,
       locationType,
       activityType,
-      recurrence: 'One-time',
+      recurrence: classifyRecurrence(title, ev.category || '', rawSummary),
       scheduleDetails: `${startDate}, ${timeString}`,
       nextDate: startDate,
       timeString,

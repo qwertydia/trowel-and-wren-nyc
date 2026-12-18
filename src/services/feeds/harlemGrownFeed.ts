@@ -8,6 +8,7 @@ import { formatLocalISODate, getCurrentWeekendRange } from '../../utils/eventTim
 import {
   cleanFeedDescription,
   calculateTransitEstimates,
+  classifyRecurrence,
   parseEventTimeRange,
 } from '../geocoding.ts';
 
@@ -230,7 +231,7 @@ export async function fetchHarlemGrownEvents(): Promise<{
               coordinates: site.coordinates,
               locationType: site.locationType,
               activityType: resolveHarlemGrownActivityType(title),
-              recurrence: 'One-time',
+              recurrence: classifyRecurrence(title, '', cleanLong || shortSummary),
               scheduleDetails: `${startDate}, ${timeStr}`,
               nextDate: startDate,
               timeString: timeStr,

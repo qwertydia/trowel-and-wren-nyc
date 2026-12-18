@@ -12,6 +12,7 @@ import {
   resolveParkCoordinates,
   classifyParkActivityType,
   classifyIsVolunteer,
+  classifyRecurrence,
 } from '../geocoding.ts';
 import { extractLastModifiedHeader } from './sharedHelpers.ts';
 
@@ -373,7 +374,11 @@ export async function fetchCentralParkWinterBirdingEvents(
     coordinates: coords,
     locationType: 'Public Park',
     activityType,
-    recurrence: 'One-time',
+    recurrence: classifyRecurrence(
+      cleanFeedDescription(primaryTour?.title || '') || pageMeta.title,
+      '',
+      fullDescription
+    ),
     scheduleDetails: `${cand.startDate}, ${cand.timeString}`,
     nextDate: cand.startDate,
     timeString: cand.timeString,

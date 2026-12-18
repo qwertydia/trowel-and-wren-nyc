@@ -32,6 +32,7 @@ import {
   formatLocalISODate,
   resolveEventNextDate,
   isGreenThumbSeason,
+  isDatedSessionSchedule,
 } from './utils/eventTimeFilters';
 import {
   INITIAL_DATA_SOURCES,
@@ -289,7 +290,11 @@ export default function App() {
     liveEvents.forEach((item) => {
       if (seenIds.has(item.id)) return;
       seenIds.add(item.id);
-      if (item.recurrence === 'One-time' && item.nextDate && item.nextDate < todayStr) {
+      if (
+        (item.recurrence === 'One-time' || isDatedSessionSchedule(item.scheduleDetails)) &&
+        item.nextDate &&
+        item.nextDate < todayStr
+      ) {
         return;
       }
       // If during winter recess (Nov 1 – Mar 31), assume no recurring open hours for GreenThumb gardens

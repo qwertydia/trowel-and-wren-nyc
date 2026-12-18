@@ -11,6 +11,7 @@ import {
   doesEventOccurOnDate,
   formatLocalISODate,
   getExplicitScheduledDays,
+  isDatedSessionSchedule,
   parseLocalISODate,
 } from '../utils/eventTimeFilters';
 import { EventCard } from './EventCard';
@@ -64,7 +65,11 @@ export const MonthCalendarView: React.FC<MonthCalendarViewProps> = ({
     const scheduled: NatureEvent[] = [];
     const ongoing: NatureEvent[] = [];
     events.forEach((evt) => {
-      if (evt.recurrence === 'One-time' || getExplicitScheduledDays(evt).length > 0) {
+      if (
+        evt.recurrence === 'One-time' ||
+        isDatedSessionSchedule(evt.scheduleDetails) ||
+        getExplicitScheduledDays(evt).length > 0
+      ) {
         scheduled.push(evt);
       } else {
         ongoing.push(evt);

@@ -433,6 +433,10 @@ function getMondayStart(date: Date): Date {
   return addLocalDays(date, -offset);
 }
 
+export function isDatedSessionSchedule(scheduleDetails?: string): boolean {
+  return Boolean(scheduleDetails && /^\d{4}-\d{2}-\d{2}\b/.test(scheduleDetails.trim()));
+}
+
 /**
  * Checks whether an event actually occurs on a specific calendar date (YYYY-MM-DD).
  */
@@ -446,7 +450,7 @@ export function doesEventOccurOnDate(event: NatureEvent, targetDateStr: string):
     return false;
   }
 
-  if (event.recurrence === 'One-time') {
+  if (event.recurrence === 'One-time' || isDatedSessionSchedule(event.scheduleDetails)) {
     return event.nextDate === targetDateStr;
   }
 
@@ -488,7 +492,7 @@ export function doesEventOccurOnDate(event: NatureEvent, targetDateStr: string):
  * so stale seed dates (e.g. Sept 2026) never appear for ongoing weekly/monthly events.
  */
 export function resolveEventNextDate(event: NatureEvent, now: Date = new Date()): NatureEvent {
-  if (event.recurrence === 'One-time') {
+  if (event.recurrence === 'One-time' || isDatedSessionSchedule(event.scheduleDetails)) {
     return event;
   }
 

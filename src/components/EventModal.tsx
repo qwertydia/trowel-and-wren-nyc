@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { NatureEvent } from '../types/natureEvents';
 import { formatEventLocation, isVirtualEvent } from '../utils/transitUtils';
-import { isGreenThumbSeason } from '../utils/eventTimeFilters';
+import { isGreenThumbSeason, isDatedSessionSchedule } from '../utils/eventTimeFilters';
 import { resolveEventDetailsLink, resolveEventDataSourceLink } from '../utils/eventLinks';
 import { isBestForKids, isVolunteerEvent } from '../utils/eventAudienceFilters';
 
@@ -209,12 +209,14 @@ export const EventModal: React.FC<EventModalProps> = ({
                   <div className="font-semibold text-stone-900">
                     {event.scheduleDetails || event.nextDate || 'Hours not listed in feed'}
                   </div>
-                  {event.recurrence !== 'One-time' && event.nextDate && (
-                    <div className="text-stone-600">
-                      Next: <strong className="text-stone-800">{event.nextDate}</strong>
-                      {event.timeString ? ` (${event.timeString})` : ''}
-                    </div>
-                  )}
+                  {event.recurrence !== 'One-time' &&
+                    !isDatedSessionSchedule(event.scheduleDetails) &&
+                    event.nextDate && (
+                      <div className="text-stone-600">
+                        Next: <strong className="text-stone-800">{event.nextDate}</strong>
+                        {event.timeString ? ` (${event.timeString})` : ''}
+                      </div>
+                    )}
                   {isGardenWinterRecess && (
                     <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200/80 rounded px-2 py-1 mt-1">
                       Winter Recess: GreenThumb community gardens operate public open hours from April 1 to October 31.

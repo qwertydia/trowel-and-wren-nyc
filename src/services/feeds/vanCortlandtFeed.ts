@@ -12,6 +12,7 @@ import {
   resolveParkCoordinates,
   classifyParkActivityType,
   classifyIsVolunteer,
+  classifyRecurrence,
   classifyParkLocationType,
   parseEventTimeRange,
 } from '../geocoding.ts';
@@ -167,7 +168,7 @@ export async function fetchVanCortlandtEvents(options: DynamicPullOptions = {}):
         coordinates: coords,
         locationType,
         activityType,
-        recurrence: 'One-time',
+        recurrence: classifyRecurrence(title, catNames, cleanDesc),
         scheduleDetails: `${startDate}, ${timeStr}`,
         nextDate: startDate,
         timeString: timeStr,

@@ -278,3 +278,44 @@ test('filterEvents filters correctly by volunteerFilter modes (all, volunteer_on
   assert.ok(nonVolRes.some((e) => e.id === 'evt-1'));
   assert.ok(nonVolRes.some((e) => e.id === 'evt-2'));
 });
+
+test('filterEvents sorts results by nextDate ascending, then start time ascending', () => {
+  const laterDate: NatureEvent = {
+    ...mockEvents[0],
+    id: 'later-date',
+    title: 'January Walk',
+    nextDate: '2027-01-03',
+    timeString: '9:00 AM - 10:00 AM',
+  };
+  const sameDayAfternoon: NatureEvent = {
+    ...mockEvents[0],
+    id: 'same-day-pm',
+    title: 'Afternoon Cleanup',
+    nextDate: '2026-12-18',
+    timeString: '2:00 PM - 4:00 PM',
+  };
+  const sameDayMorning: NatureEvent = {
+    ...mockEvents[0],
+    id: 'same-day-am',
+    title: 'Morning Birding',
+    nextDate: '2026-12-18',
+    timeString: '8:30 AM - 10:30 AM',
+  };
+  const undated: NatureEvent = {
+    ...mockEvents[0],
+    id: 'undated',
+    title: 'Flexible Garden Shift',
+    nextDate: '',
+    timeString: 'Hours vary',
+  };
+
+  const result = filterEvents(
+    [laterDate, undated, sameDayAfternoon, sameDayMorning],
+    defaultFilters
+  );
+
+  assert.deepStrictEqual(
+    result.map((e) => e.id),
+    ['same-day-am', 'same-day-pm', 'later-date', 'undated']
+  );
+});

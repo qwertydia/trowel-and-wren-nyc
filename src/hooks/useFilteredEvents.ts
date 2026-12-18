@@ -9,8 +9,29 @@ import { getTransitForEvent, isVirtualEvent, getEventDurationMinutes } from '../
 import { getEventDaysOfWeek, getEventTimeRange } from '../utils/eventTimeFilters';
 import { isBestForKids, isKidFocusedEvent, isVolunteerEvent } from '../utils/eventAudienceFilters';
 
+function getSortableDateKey(nextDate?: string): string {
+  return nextDate && /^\d{4}-\d{2}-\d{2}$/.test(nextDate) ? nextDate : '9999-12-31';
+}
+
+function getSortableStartMinutes(evt: NatureEvent): number {
+  const range = getEventTimeRange(evt.timeString || evt.scheduleDetails || '');
+  return range ? range.startMinutes : Number.MAX_SAFE_INTEGER;
+}
+
+export function sortEventsByDateAscending(events: NatureEvent[]): NatureEvent[] {
+  return [...events].sort((a, b) => {
+    const dateDiff = getSortableDateKey(a.nextDate).localeCompare(getSortableDateKey(b.nextDate));
+    if (dateDiff !== 0) return dateDiff;
+
+    const timeDiff = getSortableStartMinutes(a) - getSortableStartMinutes(b);
+    if (timeDiff !== 0) return timeDiff;
+
+    return a.title.localeCompare(b.title);
+  });
+}
+
 export function filterEvents(events: NatureEvent[], filters: FilterState): NatureEvent[] {
-  return events.filter((evt) => {
+  const filtered = events.filter((evt) => {
     // 1. Search Query
     if (filters.searchQuery.trim()) {
       const q = filters.searchQuery.toLowerCase().trim();
@@ -141,6 +162,8 @@ export function filterEvents(events: NatureEvent[], filters: FilterState): Natur
 
     return true;
   });
+
+  return sortEventsByDateAscending(filtered);
 }
 
 export function useFilteredEvents(events: NatureEvent[], filters: FilterState): NatureEvent[] {

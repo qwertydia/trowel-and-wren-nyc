@@ -40,6 +40,12 @@ import {
   refreshSharedEventsCache,
 } from './services/dataSourceManager';
 import { DataSourceMetadata } from './types/dataSources';
+import {
+  buildEventShareUrl,
+  buildUrlWithoutSharedEvent,
+  parseSharedEventId,
+  resolveSharedEvent,
+} from './utils/eventLinks';
 
 const STORAGE_FILTERS_KEY = 'wildnyc_filters_v1';
 const STORAGE_INTRO_SEEN_KEY = 'trowel_wren_seen_intro_v1';
@@ -184,6 +190,15 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<'cards' | 'map' | 'schedule' | 'sources' | 'resources'>('cards');
   const [allEventsView, setAllEventsView] = useState<'calendar' | 'grid'>('calendar');
   const [selectedEvent, setSelectedEvent] = useState<NatureEvent | null>(null);
+  const [hasLoadedCache, setHasLoadedCache] = useState(false);
+  const [pendingSharedEventId, setPendingSharedEventId] = useState<string | null>(() => {
+    try {
+      return parseSharedEventId(window.location.search);
+    } catch {
+      return null;
+    }
+  });
+  const [sharedEventNotice, setSharedEventNotice] = useState<string | null>(null);
   const [savedEventIds, setSavedEventIds] = useState<string[]>(() => {
     const stored = localStorage.getItem('wildnyc_saved_ids');
     return stored ? JSON.parse(stored) : [];
@@ -191,6 +206,9 @@ export default function App() {
   const [isSavedModalOpen, setIsSavedModalOpen] = useState(false);
   const [isIntroOpen, setIsIntroOpen] = useState<boolean>(() => {
     try {
+      if (parseSharedEventId(window.location.search)) {
+        return false;
+      }
       return localStorage.getItem(STORAGE_INTRO_SEEN_KEY) !== 'true';
     } catch {
       return true;
@@ -224,10 +242,12 @@ export default function App() {
           nextScheduledSyncAt: payload.nextScheduledSyncAt,
           refreshIntervalHours: payload.refreshIntervalHours,
         });
+        setHasLoadedCache(true);
       })
       .catch((err) => {
         if (cancelled) return;
         console.error('Failed to load shared events cache:', err);
+        setHasLoadedCache(true);
       });
 
     return () => {
@@ -381,6 +401,67 @@ export default function App() {
   const currentHub =
     TRANSIT_HUBS.find((h) => h.id === filters.transitHubId) || TRANSIT_HUBS[0];
 
+  const handleSelectEvent = (evt: NatureEvent) => {
+    setSharedEventNotice(null);
+    setSelectedEvent(evt);
+    try {
+      const nextUrl = buildEventShareUrl(evt.id, window.location.href);
+      window.history.replaceState(null, '', nextUrl);
+    } catch {
+      // ignore history errors
+    }
+  };
+
+  const handleCloseEventModal = () => {
+    setSelectedEvent(null);
+    try {
+      const cleanUrl = buildUrlWithoutSharedEvent(window.location.href);
+      window.history.replaceState(null, '', cleanUrl);
+    } catch {
+      // ignore history errors
+    }
+  };
+
+  // Resolve a shared ?event=<id> deep link once cached events finish loading
+  useEffect(() => {
+    if (!hasLoadedCache || !pendingSharedEventId) return;
+
+    const matched = resolveSharedEvent(events, liveEvents, pendingSharedEventId);
+    if (matched) {
+      setSelectedEvent(matched);
+      setSharedEventNotice(null);
+    } else if (liveEvents.length > 0) {
+      setSharedEventNotice(
+        'That shared event is no longer on the upcoming schedule. Browse active NYC events below.'
+      );
+      try {
+        window.history.replaceState(null, '', buildUrlWithoutSharedEvent(window.location.href));
+      } catch {
+        // ignore history errors
+      }
+    }
+    setPendingSharedEventId(null);
+  }, [hasLoadedCache, pendingSharedEventId, events, liveEvents]);
+
+  // Keep modal in sync with browser back/forward history changes
+  useEffect(() => {
+    const handlePopState = () => {
+      const urlEventId = parseSharedEventId(window.location.search);
+      if (!urlEventId) {
+        setSelectedEvent(null);
+        return;
+      }
+      const matched = resolveSharedEvent(events, liveEvents, urlEventId);
+      if (matched) {
+        setSelectedEvent(matched);
+      } else {
+        setPendingSharedEventId(urlEventId);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [events, liveEvents]);
+
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-stone-900 flex flex-col font-sans">
       {/* Top Bar following Top Bar Contract */}
@@ -394,6 +475,18 @@ export default function App() {
       />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        {sharedEventNotice && (
+          <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-lg px-4 py-3 text-xs flex items-center justify-between gap-3">
+            <span>{sharedEventNotice}</span>
+            <button
+              type="button"
+              onClick={() => setSharedEventNotice(null)}
+              className="font-semibold text-amber-900 hover:underline shrink-0 cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
 
         {/* Dedicated Data Sources & Provenance / Resources Pages */}
@@ -490,7 +583,7 @@ export default function App() {
                         transitHubId={filters.transitHubId}
                         savedEventIds={savedEventIds}
                         onToggleSave={handleToggleSave}
-                        onSelectEvent={setSelectedEvent}
+                        onSelectEvent={handleSelectEvent}
                       />
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -501,7 +594,7 @@ export default function App() {
                             transitHubId={filters.transitHubId}
                             isSaved={savedEventIds.includes(evt.id)}
                             onToggleSave={handleToggleSave}
-                            onSelectEvent={setSelectedEvent}
+                            onSelectEvent={handleSelectEvent}
                           />
                         ))}
                       </div>
@@ -516,7 +609,7 @@ export default function App() {
                 <InteractiveMap
                   events={filteredEvents}
                   transitHubId={filters.transitHubId}
-                  onSelectEvent={setSelectedEvent}
+                  onSelectEvent={handleSelectEvent}
                   showBoroughChips={false}
                 />
               </section>
@@ -527,7 +620,7 @@ export default function App() {
                 <ScheduleView
                   events={events}
                   transitHubId={filters.transitHubId}
-                  onSelectEvent={setSelectedEvent}
+                  onSelectEvent={handleSelectEvent}
                 />
               </section>
             )}
@@ -582,7 +675,7 @@ export default function App() {
       {/* Modals & Dialogs */}
       <EventModal
         event={selectedEvent}
-        onClose={() => setSelectedEvent(null)}
+        onClose={handleCloseEventModal}
         isSaved={selectedEvent ? savedEventIds.includes(selectedEvent.id) : false}
         onToggleSave={handleToggleSave}
       />
@@ -596,7 +689,7 @@ export default function App() {
         onClearAllSaved={() => setSavedEventIds([])}
         onSelectEvent={(evt) => {
           setIsSavedModalOpen(false);
-          setSelectedEvent(evt);
+          handleSelectEvent(evt);
         }}
       />
 

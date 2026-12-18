@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   X,
   Calendar,
@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Bookmark,
   Share2,
+  Check,
   HeartHandshake,
   Database,
   Building2,
@@ -15,7 +16,11 @@ import {
 import { NatureEvent } from '../types/natureEvents';
 import { formatEventLocation, isVirtualEvent } from '../utils/transitUtils';
 import { isGreenThumbSeason, isDatedSessionSchedule } from '../utils/eventTimeFilters';
-import { resolveEventDetailsLink, resolveEventDataSourceLink } from '../utils/eventLinks';
+import {
+  resolveEventDetailsLink,
+  resolveEventDataSourceLink,
+  buildEventShareUrl,
+} from '../utils/eventLinks';
 import { isBestForKids, isVolunteerEvent } from '../utils/eventAudienceFilters';
 
 interface EventModalProps {
@@ -63,6 +68,36 @@ export const EventModal: React.FC<EventModalProps> = ({
   isSaved,
   onToggleSave,
 }) => {
+  const [copiedLink, setCopiedLink] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setCopiedLink(false);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+  }, [event?.id]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!event) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [event, onClose]);
+
   if (!event) return null;
 
   const virtualEvent = isVirtualEvent(event);
@@ -81,20 +116,64 @@ export const EventModal: React.FC<EventModalProps> = ({
       event.locationType === 'Community Garden') &&
     !isGreenThumbSeason();
 
-  const handleShare = () => {
+  const markCopied = () => {
+    setCopiedLink(true);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopiedLink(false);
+      copyTimerRef.current = null;
+    }, 2200);
+  };
+
+  const copyShareUrl = async (shareUrl: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        markCopied();
+        return;
+      }
+    } catch {
+      // Fall through to legacy textarea copy fallback
+    }
+
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = shareUrl;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      if (ok) {
+        markCopied();
+      }
+    } catch {
+      // Ignore copy errors if blocked by browser permissions
+    }
+  };
+
+  const handleShare = async () => {
+    const shareUrl = buildEventShareUrl(event.id, window.location.href);
     if (navigator.share) {
-      navigator
-        .share({
+      try {
+        await navigator.share({
           title: event.title,
           text: event.venueName ? `${event.title} at ${event.venueName}` : event.title,
-          url: window.location.href,
-        })
-        .catch(() => {});
-    } else {
-      navigator.clipboard.writeText(
-        `${event.title}${event.venueName ? ` - ${event.venueName}` : ''} (${eventDetailsUrl})`
-      );
+          url: shareUrl,
+        });
+        return;
+      } catch (err: any) {
+        if (err?.name === 'AbortError') {
+          return;
+        }
+        // Fall back to clipboard copy if Web Share API is blocked (e.g. inside iframe/desktop)
+      }
     }
+    await copyShareUrl(shareUrl);
   };
 
   return (
@@ -175,11 +254,25 @@ export const EventModal: React.FC<EventModalProps> = ({
               <button
                 type="button"
                 onClick={handleShare}
-                className="p-1.5 bg-stone-800 text-stone-300 hover:text-white hover:bg-stone-700 rounded-md border border-stone-700 transition-colors cursor-pointer"
-                title="Copy event link"
-                aria-label="Share event"
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  copiedLink
+                    ? 'bg-emerald-700 border-emerald-600 text-white'
+                    : 'bg-stone-800 border-stone-700 text-stone-200 hover:text-white hover:bg-stone-700'
+                }`}
+                title="Copy direct link to this event"
+                aria-label={copiedLink ? 'Direct event link copied' : 'Share direct event link'}
               >
-                <Share2 className="w-3.5 h-3.5" />
+                {copiedLink ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Copied!</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span>Share</span>
+                  </>
+                )}
               </button>
 
               <button

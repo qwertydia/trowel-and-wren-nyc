@@ -127,3 +127,51 @@ export function resolveEventDataSourceLink(event: NatureEvent): EventDataSourceL
 
   return { url, label, linkText };
 }
+
+export const EVENT_QUERY_PARAM = 'event';
+
+/**
+ * Builds a shareable URL that deep-links directly to a specific event modal.
+ */
+export function buildEventShareUrl(eventId: string, baseUrl: string): string {
+  const url = new URL(baseUrl);
+  url.searchParams.set(EVENT_QUERY_PARAM, eventId);
+  url.hash = '';
+  return url.toString();
+}
+
+/**
+ * Extracts a shared event ID from a URL search string (e.g. "?event=abc").
+ */
+export function parseSharedEventId(search: string): string | null {
+  const params = new URLSearchParams(search);
+  const raw = params.get(EVENT_QUERY_PARAM)?.trim();
+  return raw ? raw : null;
+}
+
+/**
+ * Removes the shared event query parameter while preserving the rest of the URL.
+ */
+export function buildUrlWithoutSharedEvent(baseUrl: string): string {
+  const url = new URL(baseUrl);
+  url.searchParams.delete(EVENT_QUERY_PARAM);
+  url.hash = '';
+  return url.toString();
+}
+
+/**
+ * Looks up a shared event by ID, preferring resolved active events and falling back to raw cached events.
+ */
+export function resolveSharedEvent(
+  activeEvents: NatureEvent[],
+  allEvents: NatureEvent[],
+  sharedEventId: string
+): NatureEvent | null {
+  if (!sharedEventId) return null;
+  return (
+    activeEvents.find((evt) => evt.id === sharedEventId) ||
+    allEvents.find((evt) => evt.id === sharedEventId) ||
+    null
+  );
+}
+

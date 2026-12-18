@@ -6,7 +6,14 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import type { NatureEvent } from '../types/natureEvents.ts';
-import { resolveEventDetailsLink, resolveEventDataSourceLink } from './eventLinks.ts';
+import {
+  resolveEventDetailsLink,
+  resolveEventDataSourceLink,
+  buildEventShareUrl,
+  parseSharedEventId,
+  buildUrlWithoutSharedEvent,
+  resolveSharedEvent,
+} from './eventLinks.ts';
 
 function makeEvent(overrides: Partial<NatureEvent> = {}): NatureEvent {
   return {
@@ -147,3 +154,37 @@ test('resolveEventDataSourceLink uses INITIAL_DATA_SOURCES and falls back cleanl
   assert.strictEqual(customSource.label, 'Brooklyn Grange Events');
   assert.strictEqual(customSource.linkText, 'Brooklyn Grange');
 });
+
+test('event share URL helpers build, parse, and remove the event query parameter cleanly', () => {
+  const shareUrl = buildEventShareUrl(
+    'nycparks-2312886',
+    'https://trowelandwren.nyc/?foo=bar#'
+  );
+  assert.strictEqual(shareUrl, 'https://trowelandwren.nyc/?foo=bar&event=nycparks-2312886');
+  assert.strictEqual(parseSharedEventId('?foo=bar&event=nycparks-2312886'), 'nycparks-2312886');
+  assert.strictEqual(parseSharedEventId('?event=%20%20'), null);
+  assert.strictEqual(parseSharedEventId(''), null);
+
+  const cleanedUrl = buildUrlWithoutSharedEvent(shareUrl);
+  assert.strictEqual(cleanedUrl, 'https://trowelandwren.nyc/?foo=bar');
+});
+
+test('resolveSharedEvent prefers active resolved events and falls back to all cached events', () => {
+  const active = makeEvent({ id: 'shared-1', nextDate: '2026-12-20' });
+  const rawActiveDuplicate = makeEvent({ id: 'shared-1', nextDate: '2026-12-10' });
+  const seasonalOnly = makeEvent({ id: 'gt-10', dataSourceId: 'greenthumb-opendata' });
+
+  assert.strictEqual(
+    resolveSharedEvent([active], [rawActiveDuplicate, seasonalOnly], 'shared-1'),
+    active
+  );
+  assert.strictEqual(
+    resolveSharedEvent([active], [rawActiveDuplicate, seasonalOnly], 'gt-10'),
+    seasonalOnly
+  );
+  assert.strictEqual(
+    resolveSharedEvent([active], [rawActiveDuplicate, seasonalOnly], 'missing-id'),
+    null
+  );
+});
+

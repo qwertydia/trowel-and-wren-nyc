@@ -12,6 +12,7 @@ import {
   getBoroughCenter,
   calculateTransitEstimates,
   classifyParkActivityType,
+  classifyIsVolunteer,
   classifyParkLocationType,
   parseCoordinatePair,
   parseEventTimeRange,
@@ -153,6 +154,12 @@ export async function fetchNYCParksPublicEvents(options: DynamicPullOptions = {}
           : title;
 
       const cleanDesc = cleanFeedDescription(record.description);
+      const isVolunteer = classifyIsVolunteer(
+        formattedTitle,
+        record.categories || '',
+        cleanDesc,
+        'nycparks-opendata'
+      );
 
       const evt: NatureEvent = {
         id: `nycparks-${record.guid || offset + idx}`,
@@ -161,6 +168,7 @@ export async function fetchNYCParksPublicEvents(options: DynamicPullOptions = {}
         orgWebsite: 'https://www.nycgovparks.org',
         isNonprofit: false,
         nonprofitType: 'NYC Municipal Parks Agency',
+        isVolunteer,
         borough,
         neighborhood: cleanParkName || cleanLocation || borough,
         venueName: isVirtual ? cleanLocation || 'Virtual / Online Event' : venueName,

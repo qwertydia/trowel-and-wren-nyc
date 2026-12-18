@@ -11,6 +11,7 @@ import {
   calculateTransitEstimates,
   resolveParkCoordinates,
   classifyParkActivityType,
+  classifyIsVolunteer,
   classifyParkLocationType,
   parseEventTimeRange,
 } from '../geocoding.ts';
@@ -138,6 +139,12 @@ export async function fetchVanCortlandtEvents(options: DynamicPullOptions = {}):
         : 'Drop-in (No RSVP)';
 
       const activityType = classifyParkActivityType(title, catNames);
+      const isVolunteer = classifyIsVolunteer(
+        title,
+        catNames,
+        cleanDesc,
+        'van-cortlandt-alliance'
+      );
       const locationType = classifyParkLocationType(venueName, `${title} ${catNames}`);
 
       const transitEstimates = isVirtual
@@ -151,6 +158,7 @@ export async function fetchVanCortlandtEvents(options: DynamicPullOptions = {}):
         orgWebsite: 'https://vancortlandt.org',
         isNonprofit: true,
         nonprofitType: '501(c)(3) Nonprofit Conservancy',
+        isVolunteer,
         borough: 'Bronx',
         neighborhood: 'Van Cortlandt Park',
         venueName,

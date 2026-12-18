@@ -18,6 +18,7 @@ import {
   calculateTransitEstimates,
   resolveParkCoordinates,
   classifyParkActivityType,
+  classifyIsVolunteer,
   classifyParkLocationType,
   getBoroughCenter,
 } from '../geocoding.ts';
@@ -102,12 +103,15 @@ function resolveNycbaBorough(rawBorough: string, locationName: string, title: st
 
 function resolveNycbaActivityType(title: string, category: string): ActivityType {
   const cat = (category || '').toLowerCase();
-  if (cat.includes('volunteer')) return 'Volunteer Stewardship';
   if (cat.includes('lecture') || cat.includes('class') || cat.includes('workshop')) {
     return 'Workshops & Education';
   }
-  if (cat.includes('bird outing') || cat.includes('accessible')) {
-    return 'Nature Walks & Birding';
+  if (
+    cat.includes('bird outing') ||
+    cat.includes('accessible') ||
+    /\b(christmas\s+bird\s+count|bird\s+count)\b/i.test(title)
+  ) {
+    return 'Birding & Wildlife';
   }
   return classifyParkActivityType(title, category);
 }
@@ -274,6 +278,12 @@ export async function fetchNycBirdAllianceEvents(options: DynamicPullOptions = {
       typeof ev.url === 'string' && ev.url.startsWith('http') ? ev.url : NYCBA_PORTAL_URL;
     const registrationType = resolveNycbaRegistrationType(ev, rawSummary, title);
     const activityType = resolveNycbaActivityType(title, ev.category || '');
+    const isVolunteer = classifyIsVolunteer(
+      title,
+      ev.category || '',
+      rawSummary,
+      'nyc-bird-alliance'
+    );
     const locationType = isVirtual
       ? 'Public Park'
       : resolveNycbaLocationType(venueName, title, rawSummary);
@@ -289,6 +299,7 @@ export async function fetchNycBirdAllianceEvents(options: DynamicPullOptions = {
       orgWebsite: 'https://nycbirdalliance.org',
       isNonprofit: true,
       nonprofitType: '501(c)(3) Nonprofit',
+      isVolunteer,
       borough,
       neighborhood: isVirtual ? 'Online / Virtual' : borough,
       venueName,

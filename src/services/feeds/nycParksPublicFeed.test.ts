@@ -66,7 +66,7 @@ test('fetchNYCParksPublicEvents excludes historic/indoor museum exhibits while k
 
     assert.strictEqual(result.count, 1);
     assert.strictEqual(result.events[0].title, 'Bald Eagle Watch at Inwood Hill Park');
-    assert.strictEqual(result.events[0].activityType, 'Nature Walks & Birding');
+    assert.strictEqual(result.events[0].activityType, 'Birding & Wildlife');
   } finally {
     globalThis.fetch = originalFetch;
   }

@@ -70,6 +70,8 @@ test('fetchHarlemGrownEvents parses live VolunteerHub shifts and handles un-time
 
     const [compost, mushroom] = result.events;
     assert.strictEqual(compost.title, 'Compost Volunteering');
+    assert.strictEqual(compost.isVolunteer, true);
+    assert.strictEqual(compost.activityType, 'Garden Open Hours & Harvest');
     assert.strictEqual(compost.nextDate, '2026-12-15');
     assert.strictEqual(compost.durationMinutes, 120);
     assert.strictEqual(
@@ -80,6 +82,8 @@ test('fetchHarlemGrownEvents parses live VolunteerHub shifts and handles un-time
     assert.ok(compost.transitEstimates.union_sq, 'computes transit estimates');
 
     assert.strictEqual(mushroom.nextDate, '2026-12-17');
+    assert.strictEqual(mushroom.isVolunteer, true);
+    assert.strictEqual(mushroom.activityType, 'Garden Open Hours & Harvest');
     assert.strictEqual(mushroom.timeString, 'Morning Shift (See VolunteerHub)');
     assert.strictEqual(mushroom.venueName, 'Harlem Grown 134th St Mushroom & Compost Annex');
   } finally {
@@ -99,6 +103,8 @@ test('fetchHarlemGrownEvents falls back gracefully with Monday–Thursday weekda
     assert.ok(result.lastModifiedHeader);
 
     for (const evt of result.events) {
+      assert.strictEqual(evt.isVolunteer, true);
+      assert.strictEqual(evt.activityType, 'Garden Open Hours & Harvest');
       assert.strictEqual(evt.dataSourceUrl, 'https://harlemgrown.volunteerhub.com/vv2/#_');
       assert.strictEqual(evt.parkUrl, 'https://harlemgrown.volunteerhub.com/vv2/#_');
       assert.ok(!evt.signUpUrl.includes('volunteer-faq'));

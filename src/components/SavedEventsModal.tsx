@@ -9,10 +9,12 @@ import {
   HeartHandshake,
   AlertTriangle,
   Globe,
+  HandHeart,
 } from 'lucide-react';
 import { NatureEvent } from '../types/natureEvents';
 import { getEventTimeBreakdown } from '../utils/transitUtils';
 import { formatLocalISODate, isGreenThumbSeason } from '../utils/eventTimeFilters';
+import { isVolunteerEvent } from '../utils/eventAudienceFilters';
 
 interface SavedEventsModalProps {
   isOpen: boolean;
@@ -116,6 +118,15 @@ export const SavedEventsModal: React.FC<SavedEventsModalProps> = ({
                           <span className="text-emerald-800 font-medium inline-flex items-center gap-0.5">
                             <HeartHandshake className="w-3 h-3 text-emerald-700" />
                             <span>Nonprofit</span>
+                          </span>
+                        </>
+                      )}
+                      {isVolunteerEvent(evt) && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-teal-900 bg-teal-50 border border-teal-300/90 px-1.5 py-0.5 rounded text-[10px] font-semibold inline-flex items-center gap-1">
+                            <HandHeart className="w-3 h-3 text-teal-800" />
+                            <span>Volunteer</span>
                           </span>
                         </>
                       )}

@@ -11,6 +11,7 @@ import {
   LayoutGrid,
 } from 'lucide-react';
 import {
+  ActivityType,
   FilterState,
   NatureEvent,
 } from './types/natureEvents';
@@ -60,7 +61,19 @@ const DEFAULT_FILTERS: FilterState = {
   kidFilter: 'default',
   virtualFilter: 'all',
   durationFilter: 'all',
+  volunteerFilter: 'all',
 };
+
+const VALID_ACTIVITY_TYPES = new Set<ActivityType>([
+  'Park Care & Cleanups',
+  'Tree Care & Forestry',
+  'Nature Walks',
+  'Birding & Wildlife',
+  'Workshops & Education',
+  'Coastal & Wetland Restoration',
+  'Garden Open Hours & Harvest',
+  'Family & Youth Nature',
+]);
 
 function loadSavedFilters(): FilterState {
   try {
@@ -88,7 +101,16 @@ function loadSavedFilters(): FilterState {
       ...parsed,
       searchQuery: typeof parsed.searchQuery === 'string' ? parsed.searchQuery : '',
       selectedOrg: typeof parsed.selectedOrg === 'string' ? parsed.selectedOrg : '',
-      activityTypes: Array.isArray(parsed.activityTypes) ? parsed.activityTypes : [],
+      activityTypes: Array.isArray(parsed.activityTypes)
+        ? Array.from(
+            new Set(
+              parsed.activityTypes.filter(
+                (act: unknown): act is ActivityType =>
+                  typeof act === 'string' && VALID_ACTIVITY_TYPES.has(act as ActivityType)
+              )
+            )
+          )
+        : [],
       locationTypes: Array.isArray(parsed.locationTypes) ? parsed.locationTypes : [],
       registrationTypes: Array.isArray(parsed.registrationTypes) ? parsed.registrationTypes : [],
       daysOfWeek: Array.isArray(parsed.daysOfWeek) ? parsed.daysOfWeek : [],
@@ -128,6 +150,12 @@ function loadSavedFilters(): FilterState {
         parsed.durationFilter === 'half_day'
           ? parsed.durationFilter
           : DEFAULT_FILTERS.durationFilter,
+      volunteerFilter:
+        parsed.volunteerFilter === 'all' ||
+        parsed.volunteerFilter === 'volunteer_only' ||
+        parsed.volunteerFilter === 'non_volunteer_only'
+          ? parsed.volunteerFilter
+          : DEFAULT_FILTERS.volunteerFilter,
       transitHubId,
       dataSourceFilter,
     };

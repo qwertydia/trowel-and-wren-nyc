@@ -13,6 +13,7 @@ import {
   isValidOpenHours,
   normalizeGardenName,
   calculateTransitEstimates,
+  classifyIsVolunteer,
 } from '../geocoding.ts';
 import {
   extractLastModifiedHeader,
@@ -150,6 +151,7 @@ export async function fetchGreenThumbGardens(options: DynamicPullOptions = {}): 
       orgWebsite: orgWebsiteUrl,
       isNonprofit: true,
       nonprofitType: 'NYC Parks Community Land Initiative',
+      isVolunteer: classifyIsVolunteer(gardenName, '', rawDirDesc, 'greenthumb-opendata'),
       borough,
       neighborhood: record.nta ? record.nta.replace('/', '').trim() : borough,
       venueName: gardenName,

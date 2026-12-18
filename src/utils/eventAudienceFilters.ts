@@ -86,3 +86,10 @@ export function isKidFocusedEvent(event: NatureEvent): boolean {
 
   return false;
 }
+
+/**
+ * Determines whether an event is a volunteer opportunity from its ingested `isVolunteer` flag.
+ */
+export function isVolunteerEvent(event: NatureEvent): boolean {
+  return Boolean(event.isVolunteer);
+}

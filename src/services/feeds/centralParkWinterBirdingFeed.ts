@@ -11,6 +11,7 @@ import {
   calculateTransitEstimates,
   resolveParkCoordinates,
   classifyParkActivityType,
+  classifyIsVolunteer,
 } from '../geocoding.ts';
 import { extractLastModifiedHeader } from './sharedHelpers.ts';
 
@@ -348,6 +349,12 @@ export async function fetchCentralParkWinterBirdingEvents(
 
   const transitEstimates = calculateTransitEstimates(coords.lat, coords.lng, 'Manhattan', venueName);
   const activityType = classifyParkActivityType(pageMeta.title, 'Birding Tours');
+  const isVolunteer = classifyIsVolunteer(
+    pageMeta.title,
+    'Birding Tours',
+    fullDescription,
+    'central-park-winter-birding'
+  );
   const nowIso = new Date().toISOString();
 
   const parsedEvents: NatureEvent[] = boundedCandidates.map((cand) => ({
@@ -357,6 +364,7 @@ export async function fetchCentralParkWinterBirdingEvents(
     orgWebsite: 'https://www.centralparknyc.org',
     isNonprofit: true,
     nonprofitType: '501(c)(3) Park Conservancy',
+    isVolunteer,
     borough: 'Manhattan',
     neighborhood,
     venueName,

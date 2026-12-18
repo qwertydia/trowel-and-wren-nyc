@@ -190,27 +190,18 @@ export function resolveParkCoordinates(
 export function classifyParkActivityType(title: string, categories: string = ''): ActivityType {
   const cats = categories.toLowerCase();
   const lowerTitle = title.toLowerCase();
+  const titleForForestCheck = lowerTitle
+    .replace(/\bat\s+forest\s+park\b/g, '')
+    .replace(/\bforest\s+bathing\b/g, '');
 
   if (
-    cats.includes('volunteer') ||
-    cats.includes('cleanup') ||
-    lowerTitle.includes('steward') ||
-    lowerTitle.includes('clean up') ||
-    lowerTitle.includes('cleanup') ||
-    lowerTitle.includes('volunteer') ||
-    lowerTitle.includes('hort helper') ||
-    lowerTitle.includes('trail work') ||
-    lowerTitle.includes('restoration')
-  ) {
-    return 'Volunteer Stewardship';
-  }
-  if (
-    cats.includes('tree') ||
-    lowerTitle.includes('tree') ||
-    lowerTitle.includes('forest') ||
+    /\btrees?\b/i.test(cats) ||
+    /\btrees?\b/i.test(lowerTitle) ||
+    titleForForestCheck.includes('forest') ||
     lowerTitle.includes('arbor') ||
     lowerTitle.includes('mulch') ||
-    lowerTitle.includes('evergreen')
+    lowerTitle.includes('evergreen') ||
+    lowerTitle.includes('pine grove')
   ) {
     return 'Tree Care & Forestry';
   }
@@ -242,18 +233,22 @@ export function classifyParkActivityType(title: string, categories: string = '')
     return 'Family & Youth Nature';
   }
   if (
-    cats.includes('bird') ||
+    /\b(birds?|birding|eagle|owls?|waterfowl|wildlife|animals?|seals?|fauna|hawks?|ducks?|audubon)\b/i.test(
+      cats
+    ) ||
+    /\b(birds?|birding|eagle|owls?|waterfowl|wildlife|animals?|seals?|fauna|hawks?|ducks?|audubon)\b/i.test(
+      lowerTitle
+    )
+  ) {
+    return 'Birding & Wildlife';
+  }
+  if (
     cats.includes('tours') ||
     cats.includes('hiking') ||
     cats.includes('walk') ||
-    lowerTitle.includes('bird') ||
-    lowerTitle.includes('walk') ||
-    lowerTitle.includes('tour') ||
-    lowerTitle.includes('hike') ||
-    lowerTitle.includes('stroll') ||
-    lowerTitle.includes('eagle watch')
+    /\b(walks?|walking|tours?|hikes?|hiking|strolls?|forest\s+bathing)\b/i.test(lowerTitle)
   ) {
-    return 'Nature Walks & Birding';
+    return 'Nature Walks';
   }
   if (
     cats.includes('garden') ||
@@ -261,7 +256,10 @@ export function classifyParkActivityType(title: string, categories: string = '')
     lowerTitle.includes('garden') ||
     lowerTitle.includes('compost') ||
     lowerTitle.includes('harvest') ||
-    lowerTitle.includes('planting')
+    lowerTitle.includes('planting') ||
+    lowerTitle.includes('farm') ||
+    lowerTitle.includes('mushroom') ||
+    lowerTitle.includes('hydroponic')
   ) {
     return 'Garden Open Hours & Harvest';
   }
@@ -273,7 +271,63 @@ export function classifyParkActivityType(title: string, categories: string = '')
   ) {
     return 'Workshops & Education';
   }
-  return 'Nature Walks & Birding';
+  if (
+    cats.includes('volunteer') ||
+    cats.includes('cleanup') ||
+    lowerTitle.includes('steward') ||
+    lowerTitle.includes('clean up') ||
+    lowerTitle.includes('cleanup') ||
+    lowerTitle.includes('clean-up') ||
+    lowerTitle.includes('volunteer') ||
+    lowerTitle.includes('hort helper') ||
+    lowerTitle.includes('horticulture helper') ||
+    lowerTitle.includes('trail work') ||
+    lowerTitle.includes('restoration') ||
+    /\bit['’]?s\s+my\s+park\b/i.test(lowerTitle)
+  ) {
+    return 'Park Care & Cleanups';
+  }
+  return 'Nature Walks';
+}
+
+export function classifyIsVolunteer(
+  title: string,
+  categories: string = '',
+  description: string = '',
+  dataSourceId: string = ''
+): boolean {
+  if (dataSourceId === 'harlem-grown') {
+    return true;
+  }
+
+  if (dataSourceId === 'greenthumb-opendata') {
+    return /\b(volunteer\s+(?:day|shift|opportunit|workday)|open\s+to\s+volunteers)\b/i.test(
+      description
+    );
+  }
+
+  if (/\b(volunteer|cleanup|stewardship)\b/i.test(categories)) {
+    return true;
+  }
+
+  if (
+    /\b(volunteers?|volunteering|steward(?:s|ship)?|clean[- ]?ups?|it['’]?s\s+my\s+park|hort(?:iculture)?\s+helpers?|trail\s+(?:work|care)|restoration|christmas\s+bird\s+count)\b/i.test(
+      title
+    )
+  ) {
+    return true;
+  }
+
+  if (
+    !/\blecture\s+series\b/i.test(description) &&
+    /\b(volunteer\s+(?:with|shift|work|event|workday|opportunit|team)|volunteers?\s+(?:will|are|needed|welcome|assist|help)|it['’]?s\s+my\s+park|help\s+us\s+(?:maintain|weed|clean|restore|remove|care\s+for)|horticulture\s+helpers|trail\s+(?:work|care)|community[- ]science\s+(?:bird\s+)?project|restore\s+and\s+maintain)\b/i.test(
+      description
+    )
+  ) {
+    return true;
+  }
+
+  return false;
 }
 
 export function classifyParkLocationType(venueName: string, locationLabel: string): LocationType {

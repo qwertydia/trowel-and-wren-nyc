@@ -5,7 +5,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert';
-import { isBestForKids, isKidFocusedEvent } from './eventAudienceFilters';
+import { isBestForKids, isKidFocusedEvent, isVolunteerEvent } from './eventAudienceFilters';
 import type { NatureEvent } from '../types/natureEvents';
 
 const baseEvent: NatureEvent = {
@@ -100,4 +100,19 @@ test('isKidFocusedEvent identifies kid-specific events while keeping general fam
     activityType: 'Garden Open Hours & Harvest',
   };
   assert.strictEqual(isKidFocusedEvent(greenThumbGarden), false);
+});
+
+test('isVolunteerEvent reads the ingested isVolunteer boolean flag directly', () => {
+  assert.strictEqual(
+    isVolunteerEvent({ ...baseEvent, isVolunteer: true, title: 'Guided Walk' }),
+    true
+  );
+  assert.strictEqual(
+    isVolunteerEvent({ ...baseEvent, isVolunteer: false, title: 'Volunteer Day' }),
+    false
+  );
+  assert.strictEqual(
+    isVolunteerEvent({ ...baseEvent, title: "It's My Park at Tompkins Square Park" }),
+    false
+  );
 });

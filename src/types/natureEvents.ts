@@ -1,9 +1,10 @@
 export type Borough = 'Manhattan' | 'Brooklyn' | 'Queens' | 'Bronx' | 'Staten Island';
 
 export type ActivityType = 
-  | 'Volunteer Stewardship' 
+  | 'Park Care & Cleanups' 
   | 'Tree Care & Forestry' 
-  | 'Nature Walks & Birding' 
+  | 'Nature Walks'
+  | 'Birding & Wildlife'
   | 'Workshops & Education' 
   | 'Coastal & Wetland Restoration' 
   | 'Garden Open Hours & Harvest' 
@@ -43,6 +44,7 @@ export interface NatureEvent {
   orgWebsite: string;
   isNonprofit?: boolean;
   nonprofitType?: string; // e.g. "501(c)(3) Nonprofit", "Park Conservancy Alliance", "Land Trust"
+  isVolunteer?: boolean;
   borough: Borough;
   neighborhood: string;
   venueName: string;
@@ -101,6 +103,8 @@ export type VirtualFilterMode = 'all' | 'virtual_only' | 'in_person_only';
 
 export type DurationFilterMode = 'all' | 'micro' | 'medium' | 'half_day';
 
+export type VolunteerFilterMode = 'all' | 'volunteer_only' | 'non_volunteer_only';
+
 export interface FilterState {
   searchQuery: string;
   activityTypes: ActivityType[];
@@ -119,4 +123,5 @@ export interface FilterState {
   kidFilter: KidFilterMode; // 'default' | 'best_for_kids' | 'exclude_kids'
   virtualFilter: VirtualFilterMode; // 'all' | 'virtual_only' | 'in_person_only'
   durationFilter: DurationFilterMode; // 'all' | 'micro' (1-2 hrs) | 'medium' (2-3 hrs) | 'half_day' (3+ hrs)
+  volunteerFilter: VolunteerFilterMode; // 'all' | 'volunteer_only' | 'non_volunteer_only'
 }

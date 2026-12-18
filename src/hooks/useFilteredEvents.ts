@@ -7,7 +7,7 @@ import { useMemo } from 'react';
 import { NatureEvent, FilterState } from '../types/natureEvents';
 import { getTransitForEvent, isVirtualEvent, getEventDurationMinutes } from '../utils/transitUtils';
 import { getEventDaysOfWeek, getEventTimeRange } from '../utils/eventTimeFilters';
-import { isBestForKids, isKidFocusedEvent } from '../utils/eventAudienceFilters';
+import { isBestForKids, isKidFocusedEvent, isVolunteerEvent } from '../utils/eventAudienceFilters';
 
 export function filterEvents(events: NatureEvent[], filters: FilterState): NatureEvent[] {
   return events.filter((evt) => {
@@ -129,6 +129,14 @@ export function filterEvents(events: NatureEvent[], filters: FilterState): Natur
       } else if (filters.durationFilter === 'half_day') {
         if (dur < 180) return false;
       }
+    }
+
+    // 15. Volunteer Opportunities Filter ('all' | 'volunteer_only' | 'non_volunteer_only')
+    if (filters.volunteerFilter === 'volunteer_only' && !isVolunteerEvent(evt)) {
+      return false;
+    }
+    if (filters.volunteerFilter === 'non_volunteer_only' && isVolunteerEvent(evt)) {
+      return false;
     }
 
     return true;

@@ -10,6 +10,7 @@ import {
   cleanFeedDescription,
   computeDurationFromHoursString,
   classifyParkActivityType,
+  classifyIsVolunteer,
   inferBoroughFromCoords,
   parseCoordinatePair,
   parseEventTimeRange,
@@ -39,15 +40,31 @@ test('computeDurationFromHoursString parses hours correctly', () => {
 });
 
 test('classifyParkActivityType categorizes correctly', () => {
-  assert.strictEqual(classifyParkActivityType('Weekend Volunteer Clean-up', 'volunteer'), 'Volunteer Stewardship');
+  assert.strictEqual(classifyParkActivityType('Weekend Volunteer Clean-up', 'volunteer'), 'Park Care & Cleanups');
+  assert.strictEqual(classifyParkActivityType("It's My Park at GREENSTREET", 'volunteer'), 'Park Care & Cleanups');
+  assert.strictEqual(classifyParkActivityType('Horticulture Helpers at Forest Park', 'volunteer'), 'Park Care & Cleanups');
   assert.strictEqual(classifyParkActivityType('Tree pruning and mulch', 'forestry'), 'Tree Care & Forestry');
-  assert.strictEqual(classifyParkActivityType('Bird watching walk', 'nature'), 'Nature Walks & Birding');
-  assert.strictEqual(classifyParkActivityType('Garden & Conservatory Highlights Walk at Wave Hill', 'Nature'), 'Nature Walks & Birding');
-  assert.strictEqual(classifyParkActivityType('Winter Solstice Garden Walk at Wave Hill', 'Nature'), 'Nature Walks & Birding');
+  assert.strictEqual(classifyParkActivityType('Bird watching walk', 'nature'), 'Birding & Wildlife');
+  assert.strictEqual(classifyParkActivityType('Seal Exploration at Pelham Bay Park', 'Nature | Urban Park Rangers'), 'Birding & Wildlife');
+  assert.strictEqual(classifyParkActivityType('Discovery Hike: Winter Wildlife at Kissena Park', 'Nature'), 'Birding & Wildlife');
+  assert.strictEqual(classifyParkActivityType('Garden & Conservatory Highlights Walk at Wave Hill', 'Nature'), 'Nature Walks');
+  assert.strictEqual(classifyParkActivityType('Winter Solstice Garden Walk at Wave Hill', 'Nature'), 'Nature Walks');
+  assert.strictEqual(classifyParkActivityType('Van Cortlandt Nature Group Walk', 'Walk'), 'Nature Walks');
+  assert.strictEqual(classifyParkActivityType('Summer on the Hudson: Forest Bathing at Riverside Park', 'Nature'), 'Nature Walks');
   assert.strictEqual(classifyParkActivityType('Community Garden Planting & Open Hours', 'garden'), 'Garden Open Hours & Harvest');
   assert.strictEqual(classifyParkActivityType('Salt Marsh & Oyster Reef Survey', 'Waterfront | Nature'), 'Coastal & Wetland Restoration');
   assert.strictEqual(classifyParkActivityType('Estuary Ecology Kayak Paddle', 'Waterfront'), 'Coastal & Wetland Restoration');
   assert.notStrictEqual(classifyParkActivityType('Historic Harbor Tour', 'History | Tours | Waterfront'), 'Coastal & Wetland Restoration');
+});
+
+test('classifyIsVolunteer identifies volunteer shifts separately from activity type', () => {
+  assert.strictEqual(classifyIsVolunteer('127th Annual Christmas Bird Count', 'Volunteer Events'), true);
+  assert.strictEqual(classifyIsVolunteer('Floodplain Forest Fridays: Volunteer Tree Planting', 'Nature'), true);
+  assert.strictEqual(classifyIsVolunteer('Weekend Farm Shift', '', '', 'harlem-grown'), true);
+  assert.strictEqual(classifyIsVolunteer('Birding Walk at Prospect Park', 'Bird Outings', 'Join a guided walk.'), false);
+  assert.strictEqual(classifyIsVolunteer('Reflections of a Collision Monitor', 'Lectures', 'NYC Bird Alliance Lecture Series with Project Safe Flight Volunteers help study collisions.'), false);
+  assert.strictEqual(classifyIsVolunteer('Garden', '', 'Managed by a dedicated group of volunteers.', 'greenthumb-opendata'), false);
+  assert.strictEqual(classifyIsVolunteer('Garden', '', 'We have volunteer day every Saturday from 10 am to 4 pm.', 'greenthumb-opendata'), true);
 });
 
 test('inferBoroughFromCoords estimates borough correctly', () => {

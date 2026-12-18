@@ -10,12 +10,13 @@ import {
   Database,
   Building2,
   Baby,
+  HandHeart,
 } from 'lucide-react';
 import { NatureEvent } from '../types/natureEvents';
 import { formatEventLocation, isVirtualEvent } from '../utils/transitUtils';
 import { isGreenThumbSeason } from '../utils/eventTimeFilters';
 import { resolveEventDetailsLink, resolveEventDataSourceLink } from '../utils/eventLinks';
-import { isBestForKids } from '../utils/eventAudienceFilters';
+import { isBestForKids, isVolunteerEvent } from '../utils/eventAudienceFilters';
 
 interface EventModalProps {
   event: NatureEvent | null;
@@ -129,6 +130,15 @@ export const EventModal: React.FC<EventModalProps> = ({
                     <span className="text-emerald-300 font-medium inline-flex items-center gap-1">
                       <HeartHandshake className="w-3.5 h-3.5" />
                       <span>{event.nonprofitType || '501(c)(3) Nonprofit'}</span>
+                    </span>
+                  </>
+                )}
+                {isVolunteerEvent(event) && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="text-teal-100 font-semibold inline-flex items-center gap-1 bg-teal-950/80 border border-teal-500/60 px-2 py-0.5 rounded text-[11px]">
+                      <HandHeart className="w-3 h-3 text-teal-300" />
+                      <span>Volunteer Opportunity</span>
                     </span>
                   </>
                 )}

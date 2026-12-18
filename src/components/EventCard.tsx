@@ -8,11 +8,12 @@ import {
   HeartHandshake,
   Globe,
   Baby,
+  HandHeart,
 } from 'lucide-react';
 import { NatureEvent } from '../types/natureEvents';
 import { getEventTimeBreakdown } from '../utils/transitUtils';
 import { resolveEventDetailsLink } from '../utils/eventLinks';
-import { isBestForKids } from '../utils/eventAudienceFilters';
+import { isBestForKids, isVolunteerEvent } from '../utils/eventAudienceFilters';
 import { INITIAL_DATA_SOURCES } from '../services/feeds/registry';
 
 interface EventCardProps {
@@ -58,6 +59,15 @@ export const EventCard: React.FC<EventCardProps> = ({
                   <span className="text-emerald-800 font-medium inline-flex items-center gap-0.5">
                     <HeartHandshake className="w-3 h-3 text-emerald-700" />
                     <span>{event.nonprofitType || '501(c)(3) Nonprofit'}</span>
+                  </span>
+                </>
+              )}
+              {isVolunteerEvent(event) && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="text-teal-900 font-semibold inline-flex items-center gap-1 bg-teal-50 border border-teal-300/90 px-1.5 py-0.5 rounded text-[10px]">
+                    <HandHeart className="w-3 h-3 text-teal-800" />
+                    <span>Volunteer</span>
                   </span>
                 </>
               )}

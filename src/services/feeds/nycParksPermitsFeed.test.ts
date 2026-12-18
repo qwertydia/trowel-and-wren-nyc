@@ -55,7 +55,7 @@ test('fetchNYCParksPermittedEvents parses permitted events and deduplicates over
       address: 'Inwood Hill Park, Manhattan, NY',
       coordinates: { lat: 40.8677, lng: -73.9212 },
       locationType: 'Public Park',
-      activityType: 'Nature Walks & Birding',
+      activityType: 'Birding & Wildlife',
       recurrence: 'One-time',
       scheduleDetails: '2026-12-19, 9:00 AM - 11:00 AM',
       nextDate: '2026-12-19',

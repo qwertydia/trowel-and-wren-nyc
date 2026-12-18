@@ -171,7 +171,7 @@ test('fetchCentralParkWinterBirdingEvents filters sold-out/out-of-window session
     assert.strictEqual(evt.nextDate, validDate1);
     assert.strictEqual(evt.timeString, '10:00 AM – 11:30 AM');
     assert.strictEqual(evt.durationMinutes, 90);
-    assert.strictEqual(evt.activityType, 'Nature Walks & Birding');
+    assert.strictEqual(evt.activityType, 'Birding & Wildlife');
     assert.strictEqual(evt.registrationType, 'Paid / Ticketed');
     assert.strictEqual(evt.signUpUrl, 'https://checkout.ticketure.com/cpc/sess-1');
     assert.strictEqual(evt.dataSourceId, 'central-park-winter-birding');

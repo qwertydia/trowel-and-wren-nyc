@@ -3,13 +3,23 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { NatureEvent, LocationType } from '../../types/natureEvents.ts';
+import type { ActivityType, NatureEvent, LocationType } from '../../types/natureEvents.ts';
 import { formatLocalISODate, getCurrentWeekendRange } from '../../utils/eventTimeFilters.ts';
 import {
   cleanFeedDescription,
   calculateTransitEstimates,
   parseEventTimeRange,
 } from '../geocoding.ts';
+
+function resolveHarlemGrownActivityType(title: string): ActivityType {
+  if (/\b(tree|orchard|arbor|mulch)\b/i.test(title)) {
+    return 'Tree Care & Forestry';
+  }
+  if (/\b(workshop|class|training)\b/i.test(title)) {
+    return 'Workshops & Education';
+  }
+  return 'Garden Open Hours & Harvest';
+}
 
 const HARLEM_GROWN_VOLUNTEERHUB_PORTAL = 'https://harlemgrown.volunteerhub.com/vv2/#_';
 const HARLEM_GROWN_VOLUNTEERHUB_API =
@@ -212,13 +222,14 @@ export async function fetchHarlemGrownEvents(): Promise<{
               orgWebsite: 'https://www.harlemgrown.org',
               isNonprofit: true,
               nonprofitType: '501(c)(3) Nonprofit',
+              isVolunteer: true,
               borough: 'Manhattan',
               neighborhood: 'Central Harlem',
               venueName: site.venueName,
               address: site.address,
               coordinates: site.coordinates,
               locationType: site.locationType,
-              activityType: 'Volunteer Stewardship',
+              activityType: resolveHarlemGrownActivityType(title),
               recurrence: 'One-time',
               scheduleDetails: `${startDate}, ${timeStr}`,
               nextDate: startDate,
@@ -276,13 +287,14 @@ export async function fetchHarlemGrownEvents(): Promise<{
         orgWebsite: 'https://www.harlemgrown.org',
         isNonprofit: true,
         nonprofitType: '501(c)(3) Nonprofit',
+        isVolunteer: true,
         borough: 'Manhattan',
         neighborhood: 'Central Harlem',
         venueName: 'Harlem Grown 134th Street Farm',
         address: '116 W 134th St, Manhattan, NY 10030',
         coordinates: farm134Coords,
         locationType: 'Urban Farm',
-        activityType: 'Volunteer Stewardship',
+        activityType: 'Garden Open Hours & Harvest',
         recurrence: 'Weekly',
         scheduleDetails: 'Every Saturday, 10:00 AM – 3:00 PM',
         nextDate: nextSaturday,
@@ -317,13 +329,14 @@ export async function fetchHarlemGrownEvents(): Promise<{
         orgWebsite: 'https://www.harlemgrown.org',
         isNonprofit: true,
         nonprofitType: '501(c)(3) Nonprofit',
+        isVolunteer: true,
         borough: 'Manhattan',
         neighborhood: 'Central Harlem',
         venueName: 'Harlem Grown 127th Street Farm',
         address: '77 W 127th St, Manhattan, NY 10027',
         coordinates: farm127Coords,
         locationType: 'Urban Farm',
-        activityType: 'Volunteer Stewardship',
+        activityType: 'Garden Open Hours & Harvest',
         recurrence: 'Weekly',
         scheduleDetails: 'Every Saturday, 10:00 AM – 3:00 PM',
         nextDate: nextSaturday,
@@ -358,13 +371,14 @@ export async function fetchHarlemGrownEvents(): Promise<{
         orgWebsite: 'https://www.harlemgrown.org',
         isNonprofit: true,
         nonprofitType: '501(c)(3) Nonprofit',
+        isVolunteer: true,
         borough: 'Manhattan',
         neighborhood: 'Central Harlem',
         venueName: 'Harlem Grown 134th Street Farm',
         address: '116 W 134th St, Manhattan, NY 10030',
         coordinates: farm134Coords,
         locationType: 'Urban Farm',
-        activityType: 'Volunteer Stewardship',
+        activityType: 'Garden Open Hours & Harvest',
         recurrence: 'Weekly',
         scheduleDetails: 'Every Monday–Thursday, 2:00 PM – 4:00 PM',
         nextDate: todayStr,

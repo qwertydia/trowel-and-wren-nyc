@@ -70,7 +70,7 @@ test('fetchVanCortlandtEvents parses WordPress Events API records and extracts R
     assert.strictEqual(evt.borough, 'Bronx');
     assert.strictEqual(evt.nextDate, targetDateStr);
     assert.strictEqual(evt.durationMinutes, 90);
-    assert.strictEqual(evt.activityType, 'Nature Walks & Birding');
+    assert.strictEqual(evt.activityType, 'Nature Walks');
     assert.strictEqual(evt.registrationType, 'Free RSVP Required');
     assert.strictEqual(
       evt.signUpUrl,

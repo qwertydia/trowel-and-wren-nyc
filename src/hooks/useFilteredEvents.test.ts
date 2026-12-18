@@ -48,7 +48,7 @@ const mockEvents: NatureEvent[] = [
     address: 'Prospect Park, Brooklyn, NY',
     coordinates: { lat: 40.66, lng: -73.969 },
     locationType: 'Wildlife Sanctuary & Nature Center',
-    activityType: 'Nature Walks & Birding',
+    activityType: 'Birding & Wildlife',
     recurrence: 'One-time',
     scheduleDetails: '2026-12-20, 9:00 AM - 11:00 AM',
     nextDate: '2026-12-20',
@@ -81,6 +81,7 @@ const defaultFilters: FilterState = {
   kidFilter: 'default',
   virtualFilter: 'all',
   durationFilter: 'all',
+  volunteerFilter: 'all',
 };
 
 test('filterEvents returns all events when kidFilter is default', () => {
@@ -134,7 +135,7 @@ test('filterEvents filters correctly by search query', () => {
 });
 
 test('filterEvents filters correctly by activity type', () => {
-  const filters: FilterState = { ...defaultFilters, activityTypes: ['Nature Walks & Birding'] };
+  const filters: FilterState = { ...defaultFilters, activityTypes: ['Birding & Wildlife'] };
   const result = filterEvents(mockEvents, filters);
   assert.strictEqual(result.length, 1);
   assert.strictEqual(result[0].id, 'evt-2');
@@ -230,4 +231,50 @@ test('filterEvents filters correctly by durationFilter (micro <=2h, medium 2-3h,
   const halfDayRes = filterEvents(events, { ...defaultFilters, durationFilter: 'half_day' });
   assert.strictEqual(halfDayRes.length, 1);
   assert.strictEqual(halfDayRes[0].id, 'halfday-1');
+});
+
+test('filterEvents filters correctly by volunteerFilter modes (all, volunteer_only, non_volunteer_only)', () => {
+  const volunteerBirdCount: NatureEvent = {
+    ...mockEvents[1],
+    id: 'vol-bird-1',
+    title: '127th Annual Christmas Bird Count',
+    activityType: 'Birding & Wildlife',
+    isVolunteer: true,
+  };
+  const volunteerTreePlanting: NatureEvent = {
+    ...mockEvents[1],
+    id: 'vol-tree-1',
+    title: 'Floodplain Forest Fridays: Volunteer Tree Planting',
+    activityType: 'Tree Care & Forestry',
+    isVolunteer: true,
+  };
+  const events = [...mockEvents, volunteerBirdCount, volunteerTreePlanting];
+
+  // 1. All
+  const allRes = filterEvents(events, { ...defaultFilters, volunteerFilter: 'all' });
+  assert.strictEqual(allRes.length, 4);
+
+  // 2. Volunteer Only (across multiple activity types!)
+  const volOnlyRes = filterEvents(events, { ...defaultFilters, volunteerFilter: 'volunteer_only' });
+  assert.strictEqual(volOnlyRes.length, 2);
+  assert.ok(volOnlyRes.some((e) => e.id === 'vol-bird-1'));
+  assert.ok(volOnlyRes.some((e) => e.id === 'vol-tree-1'));
+
+  // 3. Volunteer Only + specific ActivityType combined
+  const volBirdRes = filterEvents(events, {
+    ...defaultFilters,
+    volunteerFilter: 'volunteer_only',
+    activityTypes: ['Birding & Wildlife'],
+  });
+  assert.strictEqual(volBirdRes.length, 1);
+  assert.strictEqual(volBirdRes[0].id, 'vol-bird-1');
+
+  // 4. Non-Volunteer Only
+  const nonVolRes = filterEvents(events, {
+    ...defaultFilters,
+    volunteerFilter: 'non_volunteer_only',
+  });
+  assert.strictEqual(nonVolRes.length, 2);
+  assert.ok(nonVolRes.some((e) => e.id === 'evt-1'));
+  assert.ok(nonVolRes.some((e) => e.id === 'evt-2'));
 });

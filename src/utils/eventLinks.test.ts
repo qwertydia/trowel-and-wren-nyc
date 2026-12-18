@@ -21,7 +21,7 @@ function makeEvent(overrides: Partial<NatureEvent> = {}): NatureEvent {
     address: '18 Mt Morris Park W, New York, NY',
     coordinates: { lat: 40.804, lng: -73.943 },
     locationType: 'Public Park',
-    activityType: 'Volunteer Stewardship',
+    activityType: 'Park Care & Cleanups',
     recurrence: 'One-time',
     scheduleDetails: '2026-12-19, 10:00 AM – 12:00 PM',
     nextDate: '2026-12-19',

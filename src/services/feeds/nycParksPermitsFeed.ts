@@ -12,6 +12,7 @@ import {
   calculateTransitEstimates,
   resolveParkCoordinates,
   classifyParkActivityType,
+  classifyIsVolunteer,
   classifyParkLocationType,
   parseCoordinatePair,
   parseEventTimeRange,
@@ -173,6 +174,12 @@ export async function fetchNYCParksPermittedEvents(
       const directEventUrl = matchedPublic?.eventUrl || fallbackUrl;
       const directRegUrl = matchedPublic?.regUrl || '';
       const enrichedDesc = matchedPublic?.description || '';
+      const isVolunteer = classifyIsVolunteer(
+        formattedTitle,
+        '',
+        enrichedDesc,
+        'nycparks-permits-opendata'
+      );
 
       permitEvents.push({
         id: `opendata-park-${record.event_id || offset + idx}-${startDate}-${idx}`,
@@ -181,6 +188,7 @@ export async function fetchNYCParksPermittedEvents(
         orgWebsite: 'https://www.nycgovparks.org',
         isNonprofit: false,
         nonprofitType: 'NYC Municipal Parks Agency',
+        isVolunteer,
         borough,
         neighborhood: parkBaseName || borough,
         venueName,

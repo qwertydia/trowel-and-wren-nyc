@@ -153,7 +153,8 @@ test('fetchNycBirdAllianceEvents paginates, classifies registration/virtual/park
 
     const cbc = res.events.find((e) => e.id === 'nycba-23743');
     assert.ok(cbc);
-    assert.strictEqual(cbc.activityType, 'Volunteer Stewardship');
+    assert.strictEqual(cbc.activityType, 'Birding & Wildlife');
+    assert.strictEqual(cbc.isVolunteer, true);
     assert.strictEqual(cbc.registrationType, 'Free RSVP Required');
     assert.strictEqual(cbc.dataSourceId, 'nyc-bird-alliance');
 
@@ -161,6 +162,7 @@ test('fetchNycBirdAllianceEvents paginates, classifies registration/virtual/park
     assert.ok(virtualLecture);
     assert.strictEqual(virtualLecture.isVirtual, true);
     assert.strictEqual(virtualLecture.activityType, 'Workshops & Education');
+    assert.strictEqual(virtualLecture.isVolunteer, false);
     assert.strictEqual(virtualLecture.registrationType, 'Free RSVP Required');
     assert.strictEqual(virtualLecture.timeString, '7:00 PM – 8:00 PM');
     assert.strictEqual(virtualLecture.transitEstimates.union_sq.durationMinutes, 0);
@@ -173,7 +175,7 @@ test('fetchNycBirdAllianceEvents paginates, classifies registration/virtual/park
     const dropInWalk = res.events.find((e) => e.id === 'nycba-23941');
     assert.ok(dropInWalk);
     assert.strictEqual(dropInWalk.borough, 'Bronx');
-    assert.strictEqual(dropInWalk.activityType, 'Nature Walks & Birding');
+    assert.strictEqual(dropInWalk.activityType, 'Birding & Wildlife');
     assert.strictEqual(dropInWalk.registrationType, 'Drop-in (No RSVP)');
   } finally {
     globalThis.fetch = originalFetch;

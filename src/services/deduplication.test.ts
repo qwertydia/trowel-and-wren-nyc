@@ -107,7 +107,7 @@ test('deduplicatePermittedAgainstPublic filters duplicates correctly', () => {
       address: 'Van Cortlandt, Bronx, NY',
       coordinates: { lat: 40.89, lng: -73.88 },
       locationType: 'Public Park',
-      activityType: 'Nature Walks & Birding',
+      activityType: 'Nature Walks',
       recurrence: 'One-time',
       scheduleDetails: '2026-12-21, 1:00 PM',
       nextDate: '2026-12-21',

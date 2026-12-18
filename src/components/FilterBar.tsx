@@ -15,6 +15,7 @@ import {
   Baby,
   Video,
   Hourglass,
+  HandHeart,
 } from 'lucide-react';
 import {
   Borough,
@@ -28,6 +29,7 @@ import {
   KidFilterMode,
   VirtualFilterMode,
   DurationFilterMode,
+  VolunteerFilterMode,
 } from '../types/natureEvents';
 import {
   ALL_DAYS_OF_WEEK,
@@ -36,7 +38,7 @@ import {
   isGreenThumbSeason,
   getEventDaysOfWeek,
 } from '../utils/eventTimeFilters';
-import { isBestForKids, isKidFocusedEvent } from '../utils/eventAudienceFilters';
+import { isBestForKids, isKidFocusedEvent, isVolunteerEvent } from '../utils/eventAudienceFilters';
 import { isVirtualEvent, getEventDurationMinutes } from '../utils/transitUtils';
 import { INITIAL_DATA_SOURCES } from '../services/feeds/registry';
 import { TransitSelector } from './TransitSelector';
@@ -52,9 +54,10 @@ interface FilterBarProps {
 }
 
 const ACTIVITY_TYPES: ActivityType[] = [
-  'Volunteer Stewardship',
+  'Park Care & Cleanups',
   'Tree Care & Forestry',
-  'Nature Walks & Birding',
+  'Nature Walks',
+  'Birding & Wildlife',
   'Workshops & Education',
   'Coastal & Wetland Restoration',
   'Garden Open Hours & Harvest',
@@ -109,6 +112,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     excludeKidsCount,
     virtualCount,
     inPersonCount,
+    volunteerCount,
+    nonVolunteerCount,
     durationCounts,
     dayCounts,
     weekendCount,
@@ -126,6 +131,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     let excludeKids = 0;
     let virtual = 0;
     let inPerson = 0;
+    let volunteer = 0;
+    let nonVolunteer = 0;
     let micro = 0;
     let medium = 0;
     let halfDay = 0;
@@ -161,6 +168,11 @@ export const FilterBar: React.FC<FilterBarProps> = ({
         virtual++;
       } else {
         inPerson++;
+      }
+      if (isVolunteerEvent(evt)) {
+        volunteer++;
+      } else {
+        nonVolunteer++;
       }
       const dur = getEventDurationMinutes(evt);
       if (dur > 0 && dur <= 120) {
@@ -200,6 +212,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
       excludeKidsCount: excludeKids,
       virtualCount: virtual,
       inPersonCount: inPerson,
+      volunteerCount: volunteer,
+      nonVolunteerCount: nonVolunteer,
       durationCounts: {
         micro,
         medium,
@@ -232,6 +246,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     (filters.nonprofitOnly ? 1 : 0) +
     (filters.kidFilter !== 'default' ? 1 : 0) +
     (filters.virtualFilter !== 'all' ? 1 : 0) +
+    (filters.volunteerFilter && filters.volunteerFilter !== 'all' ? 1 : 0) +
     (filters.durationFilter && filters.durationFilter !== 'all' ? 1 : 0) +
     (filters.dataSourceFilter && filters.dataSourceFilter !== 'all' ? 1 : 0) +
     (filters.maxTransitMinutes > 0 ? 1 : 0) +
@@ -890,6 +905,31 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                     </select>
                   </div>
 
+                  <div>
+                    <label className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-700 mb-1">
+                      <HandHeart className="w-3.5 h-3.5 text-teal-800" />
+                      <span>Volunteer Opportunities</span>
+                    </label>
+                    <select
+                      value={filters.volunteerFilter || 'all'}
+                      onChange={(e) =>
+                        onFilterChange({
+                          ...filters,
+                          volunteerFilter: e.target.value as VolunteerFilterMode,
+                        })
+                      }
+                      className="w-full bg-stone-50 border border-stone-300 text-xs rounded-md px-2.5 py-1.5 text-stone-800 focus:ring-2 focus:ring-emerald-800 focus:outline-hidden"
+                    >
+                      <option value="all">All Activities ({events.length})</option>
+                      <option value="volunteer_only">
+                        Volunteer Opportunities Only ({volunteerCount})
+                      </option>
+                      <option value="non_volunteer_only">
+                        Non-Volunteer Events Only ({nonVolunteerCount})
+                      </option>
+                    </select>
+                  </div>
+
                   <label className="flex items-center justify-between text-xs text-stone-700 hover:text-stone-900 cursor-pointer pt-1">
                     <div className="flex items-center gap-2 min-w-0 pr-1">
                       <input
@@ -957,7 +997,19 @@ export const FilterBar: React.FC<FilterBarProps> = ({
 
           {!isExpanded && activeFiltersCount > 0 && (() => {
 
-            const items: { label: string; isKids?: boolean; onRemove?: () => void }[] = [];
+            const items: { label: string; isKids?: boolean; isVolunteer?: boolean; onRemove?: () => void }[] = [];
+            if (filters.volunteerFilter === 'volunteer_only') {
+              items.push({
+                label: 'Volunteer Opportunities Only',
+                isVolunteer: true,
+                onRemove: () => onFilterChange({ ...filters, volunteerFilter: 'all' }),
+              });
+            } else if (filters.volunteerFilter === 'non_volunteer_only') {
+              items.push({
+                label: 'Non-Volunteer Events Only',
+                onRemove: () => onFilterChange({ ...filters, volunteerFilter: 'all' }),
+              });
+            }
             if (filters.kidFilter === 'best_for_kids') {
               items.push({
                 label: 'Best for Kids & Families',
@@ -1056,11 +1108,14 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   <span
                     key={item.label}
                     className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium border ${
-                      item.isKids
+                      item.isVolunteer
+                        ? 'bg-teal-50 text-teal-900 border-teal-300/90 shadow-2xs'
+                        : item.isKids
                         ? 'bg-amber-50 text-amber-900 border-amber-300/80 shadow-2xs'
                         : 'bg-stone-100 text-stone-700 border-stone-200/80'
                     }`}
                   >
+                    {item.isVolunteer && <HandHeart className="w-3 h-3 text-teal-800" />}
                     {item.isKids && <Baby className="w-3 h-3 text-amber-700" />}
                     <span>{item.label}</span>
                     {item.onRemove && (
@@ -1068,7 +1123,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                         type="button"
                         onClick={item.onRemove}
                         className="hover:text-stone-950 cursor-pointer ml-0.5"
-                        title="Reset audience filter to Default"
+                        title="Reset filter"
                       >
                         <X className="w-3 h-3" />
                       </button>

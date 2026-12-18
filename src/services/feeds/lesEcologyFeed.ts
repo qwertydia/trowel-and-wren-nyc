@@ -17,6 +17,7 @@ import {
   calculateTransitEstimates,
   resolveParkCoordinates,
   classifyParkActivityType,
+  classifyIsVolunteer,
   classifyParkLocationType,
   inferBoroughFromCoords,
   getBoroughCenter,
@@ -110,7 +111,10 @@ function resolveLesActivityType(
 ): ActivityType {
   const lower = rawTitle.toLowerCase();
 
-  if (/\b(tree walk|tree care|street tree|forest|arbor)\b/i.test(lower)) {
+  if (
+    !/\bforest\s+bathing\b/i.test(lower) &&
+    /\b(tree walk|tree care|street tree|forest|arbor)\b/i.test(lower)
+  ) {
     return 'Tree Care & Forestry';
   }
 
@@ -286,6 +290,12 @@ export async function fetchLesEcologyEvents(options: DynamicPullOptions = {}): P
         : 'Drop-in (No RSVP)';
 
       const activityType = resolveLesActivityType(rawTitle, catNames, catSlugs);
+      const isVolunteer = classifyIsVolunteer(
+        title,
+        catNames,
+        cleanDesc,
+        'les-ecology-center'
+      );
       const locationType = resolveLesLocationType(venueName, title, catNames);
 
       const transitEstimates = isVirtual
@@ -299,6 +309,7 @@ export async function fetchLesEcologyEvents(options: DynamicPullOptions = {}): P
         orgWebsite: 'https://www.lesecologycenter.org',
         isNonprofit: true,
         nonprofitType: '501(c)(3) Nonprofit',
+        isVolunteer,
         borough,
         neighborhood,
         venueName,

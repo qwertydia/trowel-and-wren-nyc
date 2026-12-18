@@ -90,31 +90,12 @@ async function loadCacheFromDisk(): Promise<SharedCacheFile | null> {
     const parsed = JSON.parse(raw) as Partial<SharedCacheFile>;
     if (!parsed || !Array.isArray(parsed.events)) return null;
 
-    // Re-tag any legacy permitted events stored under nycparks-opendata
-    const migratedEvents: NatureEvent[] = parsed.events.map((evt) => {
-      if (
-        evt.dataSourceId === 'nycparks-opendata' &&
-        (evt.dataSourceName === 'NYC Parks Permitted Events (OpenData)' ||
-          evt.id?.startsWith('opendata-park-'))
-      ) {
-        return {
-          ...evt,
-          dataSourceId: 'nycparks-permits-opendata',
-          dataSourceUrl:
-            'https://data.cityofnewyork.us/City-Government/NYC-Permitted-Event-Information/tvpp-9vvx',
-        };
-      }
-      return evt;
-    });
-
+    const events = parsed.events as NatureEvent[];
     const parsedSources = parsed.sources || {};
     const mergedSources: Record<string, DataSourceMetadata> = {};
     for (const [id, baseDef] of Object.entries(INITIAL_DATA_SOURCES)) {
-      const saved = parsedSources[id];
-      const countForSource = migratedEvents.filter((e) => e.dataSourceId === id).length;
-      const inheritedParksSaved =
-        id === 'nycparks-permits-opendata' && !saved ? parsedSources['nycparks-opendata'] : undefined;
-      const dynamicMeta = saved || inheritedParksSaved;
+      const dynamicMeta = parsedSources[id];
+      const countForSource = events.filter((e) => e.dataSourceId === id).length;
 
       mergedSources[id] = {
         ...structuredClone(baseDef),
@@ -130,7 +111,7 @@ async function loadCacheFromDisk(): Promise<SharedCacheFile | null> {
     }
 
     return {
-      events: migratedEvents,
+      events,
       sources: mergedSources,
       lastSyncedAt: typeof parsed.lastSyncedAt === 'string' ? parsed.lastSyncedAt : null,
       nextScheduledSyncAt:

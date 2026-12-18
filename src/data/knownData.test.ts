@@ -31,8 +31,14 @@ test('resolveGardenVolunteerLinks resolves curated garden URLs from KNOWN_GARDEN
   assert.strictEqual(albert.websiteUrl, 'https://albertsgarden.org');
 
   const lizChristy = resolveGardenVolunteerLinks('Liz Christy Bowery-Houston Garden', '');
-  assert.strictEqual(lizChristy.volunteerUrl, 'https://www.lizchristygarden.us/volunteer');
-  assert.strictEqual(lizChristy.websiteUrl, 'https://www.lizchristygarden.us');
+  assert.strictEqual(
+    lizChristy.volunteerUrl,
+    'https://www.nycgovparks.org/opportunities/volunteer/group/liz-christy-garden'
+  );
+  assert.strictEqual(
+    lizChristy.websiteUrl,
+    'https://www.nycgovparks.org/opportunities/volunteer/group/liz-christy-garden'
+  );
 
   // Fallback for unlisted garden
   const generic = resolveGardenVolunteerLinks('Unknown Garden', 'UNKNOWN999');

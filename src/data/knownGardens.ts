@@ -39,8 +39,8 @@ export const KNOWN_GARDENS: Record<string, KnownGardenInfo> = {
     websiteUrl: 'https://www.allpeoplesgarden.org',
   },
   'liz christy': {
-    volunteerUrl: 'https://www.lizchristygarden.us/volunteer',
-    websiteUrl: 'https://www.lizchristygarden.us',
+    volunteerUrl: 'https://www.nycgovparks.org/opportunities/volunteer/group/liz-christy-garden',
+    websiteUrl: 'https://www.nycgovparks.org/opportunities/volunteer/group/liz-christy-garden',
   },
   campos: {
     volunteerUrl: 'https://www.camposcommunitygarden.org',

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Search,
   Filter,
@@ -45,7 +45,8 @@ import { isVirtualEvent, getEventDurationMinutes } from '../utils/transitUtils';
 import { INITIAL_DATA_SOURCES } from '../services/feeds/registry';
 import { TransitSelector } from './TransitSelector';
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
-import { buildUrlWithFilters } from '../utils/filterUrlParams';
+import { DEFAULT_FILTERS, buildUrlWithFilters } from '../utils/filterUrlParams';
+import { filterEvents } from '../hooks/useFilteredEvents';
 
 interface FilterBarProps {
   filters: FilterState;
@@ -92,6 +93,35 @@ const REGISTRATION_TYPES: RegistrationType[] = [
   'Paid / Ticketed',
 ];
 
+function arraysMatchUnordered(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  const setA = new Set(a);
+  return b.every((item) => setA.has(item));
+}
+
+function areFiltersEqual(a: FilterState, b: FilterState): boolean {
+  return (
+    a.searchQuery === b.searchQuery &&
+    arraysMatchUnordered(a.activityTypes, b.activityTypes) &&
+    arraysMatchUnordered(a.locationTypes, b.locationTypes) &&
+    a.recurrence === b.recurrence &&
+    arraysMatchUnordered(a.registrationTypes, b.registrationTypes) &&
+    a.selectedOrg === b.selectedOrg &&
+    a.transitHubId === b.transitHubId &&
+    a.maxTransitMinutes === b.maxTransitMinutes &&
+    arraysMatchUnordered(a.daysOfWeek || [], b.daysOfWeek || []) &&
+    a.startHour === b.startHour &&
+    a.endHour === b.endHour &&
+    a.allHours === b.allHours &&
+    a.nonprofitOnly === b.nonprofitOnly &&
+    a.dataSourceFilter === b.dataSourceFilter &&
+    a.kidFilter === b.kidFilter &&
+    a.virtualFilter === b.virtualFilter &&
+    a.durationFilter === b.durationFilter &&
+    a.volunteerFilter === b.volunteerFilter
+  );
+}
+
 export const FilterBar: React.FC<FilterBarProps> = ({
   filters,
   onFilterChange,
@@ -102,12 +132,45 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   events = [],
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [draftFilters, setDraftFilters] = useState<FilterState>(filters);
+
+  useEffect(() => {
+    setDraftFilters(filters);
+  }, [filters]);
+
+  const hasPendingChanges = useMemo(
+    () => !areFiltersEqual(draftFilters, filters),
+    [draftFilters, filters]
+  );
+
+  const previewResultsCount = useMemo(() => {
+    if (!hasPendingChanges) {
+      return totalResultsCount;
+    }
+    return filterEvents(events, draftFilters).length;
+  }, [hasPendingChanges, totalResultsCount, events, draftFilters]);
+
   const shareFiltersUrl =
     typeof window !== 'undefined' ? buildUrlWithFilters(window.location.href, filters) : '';
   const { copied: copiedFilterLink, copy: copyFilterLink } = useCopyToClipboard(
     shareFiltersUrl,
     2000
   );
+
+  const handleApplyFilters = () => {
+    if (!hasPendingChanges) return;
+    onFilterChange(draftFilters);
+  };
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    handleApplyFilters();
+  };
+
+  const handleResetAll = () => {
+    setDraftFilters(DEFAULT_FILTERS);
+    onResetFilters();
+  };
 
   // Compute counts of events matching each individual filter option
   const {
@@ -235,18 +298,47 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     };
   }, [events]);
 
-  // Check if Day of Week filter is active (not all days)
-  const isDayFilterActive =
+  // Check if Day of Week filter is active in draft (not all days)
+  const isDraftDayFilterActive =
+    draftFilters.daysOfWeek &&
+    draftFilters.daysOfWeek.length > 0 &&
+    draftFilters.daysOfWeek.length < 7;
+
+  // Check if Hours of Day filter is active in draft
+  const isDraftHourFilterActive =
+    !draftFilters.allHours &&
+    (draftFilters.startHour > 0 || draftFilters.endHour < 24);
+
+  // Applied state checks for collapsed summary chips
+  const isAppliedDayFilterActive =
     filters.daysOfWeek &&
     filters.daysOfWeek.length > 0 &&
     filters.daysOfWeek.length < 7;
 
-  // Check if Hours of Day filter is active
-  const isHourFilterActive =
+  const isAppliedHourFilterActive =
     !filters.allHours &&
     (filters.startHour > 0 || filters.endHour < 24);
 
-  // Count active non-default filters
+  // Count active non-default filters in draft (for drawer badge feedback)
+  const draftActiveFiltersCount =
+    draftFilters.activityTypes.length +
+    draftFilters.locationTypes.length +
+    (draftFilters.recurrence !== 'All' ? 1 : 0) +
+    draftFilters.registrationTypes.length +
+    (draftFilters.selectedOrg ? 1 : 0) +
+    (draftFilters.nonprofitOnly ? 1 : 0) +
+    (draftFilters.kidFilter !== 'default' ? 1 : 0) +
+    (draftFilters.virtualFilter !== 'all' ? 1 : 0) +
+    (draftFilters.volunteerFilter && draftFilters.volunteerFilter !== 'all' ? 1 : 0) +
+    (draftFilters.durationFilter && draftFilters.durationFilter !== 'all' ? 1 : 0) +
+    (draftFilters.dataSourceFilter && draftFilters.dataSourceFilter !== 'all' ? 1 : 0) +
+    (draftFilters.maxTransitMinutes > 0 ? 1 : 0) +
+    (draftFilters.transitHubId && draftFilters.transitHubId !== 'union_sq' ? 1 : 0) +
+    (isDraftDayFilterActive ? 1 : 0) +
+    (isDraftHourFilterActive ? 1 : 0) +
+    (draftFilters.searchQuery.trim().length > 0 ? 1 : 0);
+
+  // Count active non-default filters currently applied (for URL/reset/chips)
   const activeFiltersCount =
     filters.activityTypes.length +
     filters.locationTypes.length +
@@ -261,75 +353,75 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     (filters.dataSourceFilter && filters.dataSourceFilter !== 'all' ? 1 : 0) +
     (filters.maxTransitMinutes > 0 ? 1 : 0) +
     (filters.transitHubId && filters.transitHubId !== 'union_sq' ? 1 : 0) +
-    (isDayFilterActive ? 1 : 0) +
-    (isHourFilterActive ? 1 : 0) +
+    (isAppliedDayFilterActive ? 1 : 0) +
+    (isAppliedHourFilterActive ? 1 : 0) +
     (filters.searchQuery.trim().length > 0 ? 1 : 0);
 
   const handleActivityToggle = (act: ActivityType) => {
-    const exists = filters.activityTypes.includes(act);
+    const exists = draftFilters.activityTypes.includes(act);
     const updated = exists
-      ? filters.activityTypes.filter((a) => a !== act)
-      : [...filters.activityTypes, act];
-    onFilterChange({ ...filters, activityTypes: updated });
+      ? draftFilters.activityTypes.filter((a) => a !== act)
+      : [...draftFilters.activityTypes, act];
+    setDraftFilters({ ...draftFilters, activityTypes: updated });
   };
 
   const handleLocationToggle = (loc: LocationType) => {
-    const exists = filters.locationTypes.includes(loc);
+    const exists = draftFilters.locationTypes.includes(loc);
     const updated = exists
-      ? filters.locationTypes.filter((l) => l !== loc)
-      : [...filters.locationTypes, loc];
-    onFilterChange({ ...filters, locationTypes: updated });
+      ? draftFilters.locationTypes.filter((l) => l !== loc)
+      : [...draftFilters.locationTypes, loc];
+    setDraftFilters({ ...draftFilters, locationTypes: updated });
   };
 
   const handleRegistrationToggle = (reg: RegistrationType) => {
-    const exists = filters.registrationTypes.includes(reg);
+    const exists = draftFilters.registrationTypes.includes(reg);
     const updated = exists
-      ? filters.registrationTypes.filter((r) => r !== reg)
-      : [...filters.registrationTypes, reg];
-    onFilterChange({ ...filters, registrationTypes: updated });
+      ? draftFilters.registrationTypes.filter((r) => r !== reg)
+      : [...draftFilters.registrationTypes, reg];
+    setDraftFilters({ ...draftFilters, registrationTypes: updated });
   };
 
   // Day of Week handlers
   const handleToggleDay = (day: DayOfWeek) => {
-    const current = filters.daysOfWeek || [];
+    const current = draftFilters.daysOfWeek || [];
     let updated: DayOfWeek[];
     if (current.includes(day)) {
       updated = current.filter((d) => d !== day);
     } else {
       updated = [...current, day];
     }
-    onFilterChange({ ...filters, daysOfWeek: updated });
+    setDraftFilters({ ...draftFilters, daysOfWeek: updated });
   };
 
   const handleSetAllDays = () => {
-    onFilterChange({ ...filters, daysOfWeek: [] });
+    setDraftFilters({ ...draftFilters, daysOfWeek: [] });
   };
 
   const handleSetWeekendDays = () => {
-    onFilterChange({ ...filters, daysOfWeek: ['Saturday', 'Sunday'] });
+    setDraftFilters({ ...draftFilters, daysOfWeek: ['Saturday', 'Sunday'] });
   };
 
   const handleSetWeekdayDays = () => {
-    onFilterChange({
-      ...filters,
+    setDraftFilters({
+      ...draftFilters,
       daysOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
     });
   };
 
   // Hours of Day handlers
   const handleToggleAllHours = () => {
-    if (filters.allHours) {
+    if (draftFilters.allHours) {
       // Switch from all hours to standard daytime
-      onFilterChange({
-        ...filters,
+      setDraftFilters({
+        ...draftFilters,
         allHours: false,
         startHour: 9,
         endHour: 17,
       });
     } else {
       // Revert to all hours
-      onFilterChange({
-        ...filters,
+      setDraftFilters({
+        ...draftFilters,
         allHours: true,
         startHour: 0,
         endHour: 24,
@@ -338,8 +430,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   };
 
   const handleSetHourPreset = (start: number, end: number, all = false) => {
-    onFilterChange({
-      ...filters,
+    setDraftFilters({
+      ...draftFilters,
       allHours: all,
       startHour: start,
       endHour: end,
@@ -350,9 +442,9 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     const val = parseInt(e.target.value, 10);
     if (!isNaN(val)) {
       const newStart = Math.max(0, Math.min(23, val));
-      const newEnd = Math.max(newStart + 1, filters.endHour);
-      onFilterChange({
-        ...filters,
+      const newEnd = Math.max(newStart + 1, draftFilters.endHour);
+      setDraftFilters({
+        ...draftFilters,
         allHours: false,
         startHour: newStart,
         endHour: newEnd,
@@ -364,9 +456,9 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     const val = parseInt(e.target.value, 10);
     if (!isNaN(val)) {
       const newEnd = Math.max(1, Math.min(24, val));
-      const newStart = Math.min(newEnd - 1, filters.startHour);
-      onFilterChange({
-        ...filters,
+      const newStart = Math.min(newEnd - 1, draftFilters.startHour);
+      setDraftFilters({
+        ...draftFilters,
         allHours: false,
         startHour: newStart,
         endHour: newEnd,
@@ -374,32 +466,78 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     }
   };
 
+  const removeAppliedFilter = (updated: FilterState) => {
+    setDraftFilters(updated);
+    onFilterChange(updated);
+  };
+
+  const handleFormKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing) {
+      return;
+    }
+
+    const target = e.target as HTMLElement | null;
+    if (!target) {
+      return;
+    }
+
+    const tagName = target.tagName;
+    if (tagName === 'BUTTON' || tagName === 'A' || tagName === 'TEXTAREA') {
+      return;
+    }
+
+    if (tagName === 'INPUT' || tagName === 'SELECT') {
+      e.preventDefault();
+      handleApplyFilters();
+    }
+  };
+
   return (
-    <div className="bg-white border border-stone-200 rounded-lg p-4 sm:p-5 shadow-xs space-y-4">
+    <form
+      onSubmit={handleSubmit}
+      onKeyDown={handleFormKeyDown}
+      noValidate
+      className="bg-white border border-stone-200 rounded-lg p-4 sm:p-5 shadow-xs space-y-4"
+    >
       {/* Top Search & Filter Toggle Row */}
       <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-        {/* Search Input */}
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
-          <input
-            type="text"
-            placeholder="Search by garden name, park, activity, plant, or host..."
-            value={filters.searchQuery}
-            onChange={(e) =>
-              onFilterChange({ ...filters, searchQuery: e.target.value })
-            }
-            className="w-full bg-stone-50 border border-stone-300 rounded-md pl-9 pr-8 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:bg-white focus:ring-2 focus:ring-emerald-800 focus:outline-hidden"
-          />
-          {filters.searchQuery && (
-            <button
-              type="button"
-              onClick={() => onFilterChange({ ...filters, searchQuery: '' })}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600"
-              title="Clear search"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
+        {/* Search Input + Submit */}
+        <div className="flex flex-1 gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
+            <input
+              type="text"
+              placeholder="Search by garden name, park, activity, plant, or host..."
+              value={draftFilters.searchQuery}
+              onChange={(e) =>
+                setDraftFilters({ ...draftFilters, searchQuery: e.target.value })
+              }
+              className="w-full bg-stone-50 border border-stone-300 rounded-md pl-9 pr-8 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:bg-white focus:ring-2 focus:ring-emerald-800 focus:outline-hidden"
+            />
+            {draftFilters.searchQuery && (
+              <button
+                type="button"
+                onClick={() => setDraftFilters({ ...draftFilters, searchQuery: '' })}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 cursor-pointer"
+                title="Clear search text"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="submit"
+            className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs ${
+              hasPendingChanges
+                ? 'bg-[#1B3C2C] text-white hover:bg-[#12281D] ring-2 ring-emerald-500/40'
+                : 'bg-stone-900 text-white hover:bg-stone-800'
+            }`}
+            title="Apply search and filter settings"
+          >
+            <Search className="w-3.5 h-3.5" />
+            <span>Get events</span>
+          </button>
         </div>
 
         {/* Action button toggling advanced filters drawer & quick filters */}
@@ -408,16 +546,16 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}
             className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border transition-colors cursor-pointer ${
-              isExpanded || activeFiltersCount > 0
+              isExpanded || draftActiveFiltersCount > 0
                 ? 'border-emerald-800 bg-emerald-50 text-emerald-900'
                 : 'border-stone-300 text-stone-700 hover:bg-stone-50'
             }`}
           >
             <Filter className="w-3.5 h-3.5 text-emerald-800" />
             <span>{isExpanded ? 'Collapse Filters' : 'More Filters'}</span>
-            {activeFiltersCount > 0 && (
+            {draftActiveFiltersCount > 0 && (
               <span className="w-4 h-4 bg-emerald-800 text-white rounded-full text-[10px] flex items-center justify-center font-bold">
-                {activeFiltersCount}
+                {draftActiveFiltersCount}
               </span>
             )}
             {isExpanded ? (
@@ -428,45 +566,45 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           </button>
 
           {activeFiltersCount > 0 && (
-            <>
-              <button
-                type="button"
-                onClick={() => copyFilterLink(shareFiltersUrl)}
-                className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border transition-colors cursor-pointer ${
-                  copiedFilterLink
-                    ? 'bg-emerald-700 border-emerald-700 text-white'
-                    : 'border-stone-300 text-stone-700 hover:bg-stone-50'
-                }`}
-                title="Copy direct link to these search filters"
-                aria-label={
-                  copiedFilterLink
-                    ? 'Direct link to filtered search copied'
-                    : 'Copy direct link to filtered search'
-                }
-              >
-                {copiedFilterLink ? (
-                  <>
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Copied!</span>
-                  </>
-                ) : (
-                  <>
-                    <Link2 className="w-3.5 h-3.5 text-emerald-800" />
-                    <span>Copy link</span>
-                  </>
-                )}
-              </button>
+            <button
+              type="button"
+              onClick={() => copyFilterLink(shareFiltersUrl)}
+              className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border transition-colors cursor-pointer ${
+                copiedFilterLink
+                  ? 'bg-emerald-700 border-emerald-700 text-white'
+                  : 'border-stone-300 text-stone-700 hover:bg-stone-50'
+              }`}
+              title="Copy direct link to these applied search filters"
+              aria-label={
+                copiedFilterLink
+                  ? 'Direct link to filtered search copied'
+                  : 'Copy direct link to filtered search'
+              }
+            >
+              {copiedFilterLink ? (
+                <>
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Copied!</span>
+                </>
+              ) : (
+                <>
+                  <Link2 className="w-3.5 h-3.5 text-emerald-800" />
+                  <span>Copy link</span>
+                </>
+              )}
+            </button>
+          )}
 
-              <button
-                type="button"
-                onClick={onResetFilters}
-                className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border border-stone-300 text-stone-700 hover:bg-stone-50 transition-colors cursor-pointer"
-                title="Reset all filters to defaults"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Reset</span>
-              </button>
-            </>
+          {(activeFiltersCount > 0 || draftActiveFiltersCount > 0) && (
+            <button
+              type="button"
+              onClick={handleResetAll}
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border border-stone-300 text-stone-700 hover:bg-stone-50 transition-colors cursor-pointer"
+              title="Reset all filters to defaults"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset</span>
+            </button>
           )}
         </div>
       </div>
@@ -477,11 +615,11 @@ export const FilterBar: React.FC<FilterBarProps> = ({
         <div className="pt-4 border-t border-stone-200 space-y-6">
           {/* Transit Hub & Travel Time Filter */}
           <TransitSelector
-            selectedHubId={filters.transitHubId}
-            onSelectHub={(hubId) => onFilterChange({ ...filters, transitHubId: hubId })}
-            maxTransitMinutes={filters.maxTransitMinutes}
+            selectedHubId={draftFilters.transitHubId}
+            onSelectHub={(hubId) => setDraftFilters({ ...draftFilters, transitHubId: hubId })}
+            maxTransitMinutes={draftFilters.maxTransitMinutes}
             onChangeMaxTransit={(mins) =>
-              onFilterChange({ ...filters, maxTransitMinutes: mins })
+              setDraftFilters({ ...draftFilters, maxTransitMinutes: mins })
             }
           />
 
@@ -498,8 +636,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                     </h4>
                   </div>
                   <span className="text-[11px] text-stone-500 font-medium">
-                    {isDayFilterActive
-                      ? `${filters.daysOfWeek.length} day${filters.daysOfWeek.length > 1 ? 's' : ''}`
+                    {isDraftDayFilterActive
+                      ? `${draftFilters.daysOfWeek.length} day${draftFilters.daysOfWeek.length > 1 ? 's' : ''}`
                       : 'All days (default)'}
                   </span>
                 </div>
@@ -510,7 +648,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                     type="button"
                     onClick={handleSetAllDays}
                     className={`px-2 py-0.5 text-[11px] font-medium rounded-xs transition-colors cursor-pointer ${
-                      !isDayFilterActive
+                      !isDraftDayFilterActive
                         ? 'bg-emerald-800 text-white shadow-2xs font-semibold'
                         : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
                     }`}
@@ -521,9 +659,9 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                     type="button"
                     onClick={handleSetWeekendDays}
                     className={`px-2 py-0.5 text-[11px] font-medium rounded-xs transition-colors cursor-pointer ${
-                      filters.daysOfWeek?.length === 2 &&
-                      filters.daysOfWeek.includes('Saturday') &&
-                      filters.daysOfWeek.includes('Sunday')
+                      draftFilters.daysOfWeek?.length === 2 &&
+                      draftFilters.daysOfWeek.includes('Saturday') &&
+                      draftFilters.daysOfWeek.includes('Sunday')
                         ? 'bg-emerald-800 text-white shadow-2xs font-semibold'
                         : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
                     }`}
@@ -534,9 +672,9 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                     type="button"
                     onClick={handleSetWeekdayDays}
                     className={`px-2 py-0.5 text-[11px] font-medium rounded-xs transition-colors cursor-pointer ${
-                      filters.daysOfWeek?.length === 5 &&
-                      !filters.daysOfWeek.includes('Saturday') &&
-                      !filters.daysOfWeek.includes('Sunday')
+                      draftFilters.daysOfWeek?.length === 5 &&
+                      !draftFilters.daysOfWeek.includes('Saturday') &&
+                      !draftFilters.daysOfWeek.includes('Sunday')
                         ? 'bg-emerald-800 text-white shadow-2xs font-semibold'
                         : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
                     }`}
@@ -549,7 +687,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 <div className="grid grid-cols-7 gap-1 pt-1">
                   {ALL_DAYS_OF_WEEK.map((day) => {
                     const isStrictlyFiltered =
-                      isDayFilterActive && filters.daysOfWeek.includes(day);
+                      isDraftDayFilterActive && draftFilters.daysOfWeek.includes(day);
 
                     return (
                       <button
@@ -560,7 +698,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                         className={`py-1 text-center text-xs font-semibold rounded-md border transition-all cursor-pointer ${
                           isStrictlyFiltered
                             ? 'bg-[#1B3C2C] text-white border-[#1B3C2C] shadow-2xs'
-                            : isDayFilterActive
+                            : isDraftDayFilterActive
                             ? 'bg-white text-stone-400 border-stone-200 hover:bg-stone-100'
                             : 'bg-white text-stone-800 border-stone-200 hover:border-emerald-700'
                         }`}
@@ -595,12 +733,12 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                     type="button"
                     onClick={handleToggleAllHours}
                     className={`text-[11px] px-2 py-0.5 rounded-xs transition-colors cursor-pointer ${
-                      filters.allHours
+                      draftFilters.allHours
                         ? 'bg-emerald-100 text-emerald-900 font-semibold'
                         : 'text-stone-500 hover:text-stone-900 underline'
                     }`}
                   >
-                    {filters.allHours ? 'All Hours' : 'Reset to All'}
+                    {draftFilters.allHours ? 'All Hours' : 'Reset to All'}
                   </button>
                 </div>
 
@@ -610,7 +748,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                     type="button"
                     onClick={() => handleSetHourPreset(0, 24, true)}
                     className={`px-2 py-0.5 text-[11px] font-medium rounded-xs transition-colors cursor-pointer ${
-                      filters.allHours
+                      draftFilters.allHours
                         ? 'bg-emerald-800 text-white shadow-2xs font-semibold'
                         : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
                     }`}
@@ -621,7 +759,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                     type="button"
                     onClick={() => handleSetHourPreset(6, 12, false)}
                     className={`px-2 py-0.5 text-[11px] font-medium rounded-xs transition-colors cursor-pointer ${
-                      !filters.allHours && filters.startHour === 6 && filters.endHour === 12
+                      !draftFilters.allHours && draftFilters.startHour === 6 && draftFilters.endHour === 12
                         ? 'bg-emerald-800 text-white shadow-2xs font-semibold'
                         : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
                     }`}
@@ -632,7 +770,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                     type="button"
                     onClick={() => handleSetHourPreset(12, 17, false)}
                     className={`px-2 py-0.5 text-[11px] font-medium rounded-xs transition-colors cursor-pointer ${
-                      !filters.allHours && filters.startHour === 12 && filters.endHour === 17
+                      !draftFilters.allHours && draftFilters.startHour === 12 && draftFilters.endHour === 17
                         ? 'bg-emerald-800 text-white shadow-2xs font-semibold'
                         : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
                     }`}
@@ -643,7 +781,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                     type="button"
                     onClick={() => handleSetHourPreset(17, 22, false)}
                     className={`px-2 py-0.5 text-[11px] font-medium rounded-xs transition-colors cursor-pointer ${
-                      !filters.allHours && filters.startHour === 17 && filters.endHour === 22
+                      !draftFilters.allHours && draftFilters.startHour === 17 && draftFilters.endHour === 22
                         ? 'bg-emerald-800 text-white shadow-2xs font-semibold'
                         : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
                     }`}
@@ -659,7 +797,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                       Start Hour
                     </label>
                     <select
-                      value={filters.startHour}
+                      value={draftFilters.startHour}
                       onChange={handleStartHourChange}
                       className="w-full bg-white border border-stone-300 rounded-md px-2 py-1.5 text-xs text-stone-900 focus:ring-1 focus:ring-emerald-800 focus:outline-hidden"
                     >
@@ -675,7 +813,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                       End Hour
                     </label>
                     <select
-                      value={filters.endHour}
+                      value={draftFilters.endHour}
                       onChange={handleEndHourChange}
                       className="w-full bg-white border border-stone-300 rounded-md px-2 py-1.5 text-xs text-stone-900 focus:ring-1 focus:ring-emerald-800 focus:outline-hidden"
                     >
@@ -691,24 +829,24 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 {/* Active Window Readout */}
                 <div className="text-[11px] text-stone-600 bg-white border border-stone-200 rounded px-2.5 py-1 flex items-center justify-between">
                   <span>
-                    {filters.allHours ? (
+                    {draftFilters.allHours ? (
                       <span className="text-emerald-800 font-medium">Any hour of day</span>
                     ) : (
                       <span>
                         Open between{' '}
                         <strong className="text-stone-900">
-                          {formatHourDisplay(filters.startHour)}
+                          {formatHourDisplay(draftFilters.startHour)}
                         </strong>{' '}
                         and{' '}
                         <strong className="text-stone-900">
-                          {formatHourDisplay(filters.endHour)}
+                          {formatHourDisplay(draftFilters.endHour)}
                         </strong>
                       </span>
                     )}
                   </span>
-                  {!filters.allHours && (
+                  {!draftFilters.allHours && (
                     <span className="text-[10px] text-stone-400 font-mono">
-                      {filters.endHour - filters.startHour} hr span
+                      {draftFilters.endHour - draftFilters.startHour} hr span
                     </span>
                   )}
                 </div>
@@ -728,7 +866,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               </div>
               <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
                 {ACTIVITY_TYPES.map((act) => {
-                  const checked = filters.activityTypes.includes(act);
+                  const checked = draftFilters.activityTypes.includes(act);
                   const count = activityCounts[act] || 0;
                   return (
                     <label
@@ -763,7 +901,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               </div>
               <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
                 {LOCATION_TYPES.map((loc) => {
-                  const checked = filters.locationTypes.includes(loc);
+                  const checked = draftFilters.locationTypes.includes(loc);
                   const count = locationCounts[loc] || 0;
                   return (
                     <label
@@ -798,10 +936,10 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   </h4>
                 </div>
                 <select
-                  value={filters.recurrence}
+                  value={draftFilters.recurrence}
                   onChange={(e) =>
-                    onFilterChange({
-                      ...filters,
+                    setDraftFilters({
+                      ...draftFilters,
                       recurrence: e.target.value as RecurrenceType | 'All',
                     })
                   }
@@ -826,10 +964,10 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   </h4>
                 </div>
                 <select
-                  value={filters.durationFilter}
+                  value={draftFilters.durationFilter}
                   onChange={(e) =>
-                    onFilterChange({
-                      ...filters,
+                    setDraftFilters({
+                      ...draftFilters,
                       durationFilter: e.target.value as DurationFilterMode,
                     })
                   }
@@ -848,7 +986,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 </h4>
                 <div className="space-y-1.5">
                   {REGISTRATION_TYPES.map((reg) => {
-                    const checked = filters.registrationTypes.includes(reg);
+                    const checked = draftFilters.registrationTypes.includes(reg);
                     const count = registrationCounts[reg] || 0;
                     return (
                       <label
@@ -884,9 +1022,9 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   </h4>
                 </div>
                 <select
-                  value={filters.selectedOrg}
+                  value={draftFilters.selectedOrg}
                   onChange={(e) =>
-                    onFilterChange({ ...filters, selectedOrg: e.target.value })
+                    setDraftFilters({ ...draftFilters, selectedOrg: e.target.value })
                   }
                   className="w-full bg-stone-50 border border-stone-300 text-xs rounded-md px-2.5 py-1.5 text-stone-800 focus:ring-2 focus:ring-emerald-800 focus:outline-hidden"
                 >
@@ -905,10 +1043,10 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                       <span>Kids &amp; Family Setting</span>
                     </label>
                     <select
-                      value={filters.kidFilter}
+                      value={draftFilters.kidFilter}
                       onChange={(e) =>
-                        onFilterChange({
-                          ...filters,
+                        setDraftFilters({
+                          ...draftFilters,
                           kidFilter: e.target.value as KidFilterMode,
                         })
                       }
@@ -930,10 +1068,10 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                       <span>Event Format</span>
                     </label>
                     <select
-                      value={filters.virtualFilter}
+                      value={draftFilters.virtualFilter}
                       onChange={(e) =>
-                        onFilterChange({
-                          ...filters,
+                        setDraftFilters({
+                          ...draftFilters,
                           virtualFilter: e.target.value as VirtualFilterMode,
                         })
                       }
@@ -951,10 +1089,10 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                       <span>Volunteer Opportunities</span>
                     </label>
                     <select
-                      value={filters.volunteerFilter || 'all'}
+                      value={draftFilters.volunteerFilter || 'all'}
                       onChange={(e) =>
-                        onFilterChange({
-                          ...filters,
+                        setDraftFilters({
+                          ...draftFilters,
                           volunteerFilter: e.target.value as VolunteerFilterMode,
                         })
                       }
@@ -974,9 +1112,12 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                     <div className="flex items-center gap-2 min-w-0 pr-1">
                       <input
                         type="checkbox"
-                        checked={filters.nonprofitOnly}
+                        checked={draftFilters.nonprofitOnly}
                         onChange={() =>
-                          onFilterChange({ ...filters, nonprofitOnly: !filters.nonprofitOnly })
+                          setDraftFilters({
+                            ...draftFilters,
+                            nonprofitOnly: !draftFilters.nonprofitOnly,
+                          })
                         }
                         className="rounded-xs border-stone-300 text-emerald-800 focus:ring-emerald-700 shrink-0"
                       />
@@ -997,9 +1138,9 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   </h4>
                 </div>
                 <select
-                  value={filters.dataSourceFilter || 'all'}
+                  value={draftFilters.dataSourceFilter || 'all'}
                   onChange={(e) =>
-                    onFilterChange({ ...filters, dataSourceFilter: e.target.value })
+                    setDraftFilters({ ...draftFilters, dataSourceFilter: e.target.value })
                   }
                   className="w-full bg-stone-50 border border-stone-300 text-xs rounded-md px-2.5 py-1.5 text-stone-800 focus:ring-2 focus:ring-emerald-800 focus:outline-hidden"
                 >
@@ -1013,7 +1154,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                     </option>
                   ))}
                 </select>
-                {filters.dataSourceFilter === 'greenthumb-opendata' && !isGreenThumbSeason() && (
+                {draftFilters.dataSourceFilter === 'greenthumb-opendata' && !isGreenThumbSeason() && (
                   <p className="mt-1.5 text-[11px] text-amber-800 bg-amber-50 border border-amber-200/80 rounded px-2 py-1 leading-snug">
                     GreenThumb community gardens are in winter recess (Nov 1 – Mar 31). Regular public open hours resume April 1.
                   </p>
@@ -1030,9 +1171,14 @@ export const FilterBar: React.FC<FilterBarProps> = ({
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
           <div className="flex items-center gap-1.5">
             <span className="font-semibold text-stone-900 tabular-nums">
-              {totalResultsCount}
+              {previewResultsCount}
             </span>
             <span>activities matching criteria</span>
+            {hasPendingChanges && (
+              <span className="text-amber-700 font-medium ml-1">
+                · Unapplied changes (press Enter or click Get events)
+              </span>
+            )}
           </div>
 
           {!isExpanded && activeFiltersCount > 0 && (() => {
@@ -1042,51 +1188,51 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               items.push({
                 label: 'Volunteer Opportunities Only',
                 isVolunteer: true,
-                onRemove: () => onFilterChange({ ...filters, volunteerFilter: 'all' }),
+                onRemove: () => removeAppliedFilter({ ...filters, volunteerFilter: 'all' }),
               });
             } else if (filters.volunteerFilter === 'non_volunteer_only') {
               items.push({
                 label: 'Non-Volunteer Events Only',
-                onRemove: () => onFilterChange({ ...filters, volunteerFilter: 'all' }),
+                onRemove: () => removeAppliedFilter({ ...filters, volunteerFilter: 'all' }),
               });
             }
             if (filters.kidFilter === 'best_for_kids') {
               items.push({
                 label: 'Best for Kids & Families',
                 isKids: true,
-                onRemove: () => onFilterChange({ ...filters, kidFilter: 'default' }),
+                onRemove: () => removeAppliedFilter({ ...filters, kidFilter: 'default' }),
               });
             } else if (filters.kidFilter === 'exclude_kids') {
               items.push({
                 label: 'Exclude Kid Events',
-                onRemove: () => onFilterChange({ ...filters, kidFilter: 'default' }),
+                onRemove: () => removeAppliedFilter({ ...filters, kidFilter: 'default' }),
               });
             }
             if (filters.virtualFilter === 'virtual_only') {
               items.push({
                 label: 'Virtual / Online Only',
-                onRemove: () => onFilterChange({ ...filters, virtualFilter: 'all' }),
+                onRemove: () => removeAppliedFilter({ ...filters, virtualFilter: 'all' }),
               });
             } else if (filters.virtualFilter === 'in_person_only') {
               items.push({
                 label: 'In-Person Only',
-                onRemove: () => onFilterChange({ ...filters, virtualFilter: 'all' }),
+                onRemove: () => removeAppliedFilter({ ...filters, virtualFilter: 'all' }),
               });
             }
             if (filters.durationFilter === 'micro') {
               items.push({
                 label: '1–2 hr Micro-shifts',
-                onRemove: () => onFilterChange({ ...filters, durationFilter: 'all' }),
+                onRemove: () => removeAppliedFilter({ ...filters, durationFilter: 'all' }),
               });
             } else if (filters.durationFilter === 'medium') {
               items.push({
                 label: '2–3 Hours',
-                onRemove: () => onFilterChange({ ...filters, durationFilter: 'all' }),
+                onRemove: () => removeAppliedFilter({ ...filters, durationFilter: 'all' }),
               });
             } else if (filters.durationFilter === 'half_day') {
               items.push({
                 label: 'Half-day+ (3+ hrs)',
-                onRemove: () => onFilterChange({ ...filters, durationFilter: 'all' }),
+                onRemove: () => removeAppliedFilter({ ...filters, durationFilter: 'all' }),
               });
             }
             if (filters.searchQuery.trim()) {
@@ -1098,7 +1244,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             if (filters.maxTransitMinutes > 0) {
               items.push({ label: `≤ ${filters.maxTransitMinutes} min transit` });
             }
-            if (isDayFilterActive) {
+            if (isAppliedDayFilterActive) {
               const isWeekend =
                 filters.daysOfWeek.length === 2 &&
                 filters.daysOfWeek.includes('Saturday') &&
@@ -1115,7 +1261,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   : filters.daysOfWeek.map((d) => DAY_OF_WEEK_SHORT[d]).join(', '),
               });
             }
-            if (isHourFilterActive) {
+            if (isAppliedHourFilterActive) {
               items.push({
                 label: `${formatHourDisplay(filters.startHour)} – ${formatHourDisplay(filters.endHour)}`,
               });
@@ -1175,9 +1321,21 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           })()}
         </div>
 
-        {/* Right side controls: Collapse & Reset when expanded, or Clear when collapsed */}
+        {/* Right side controls: Search, Collapse & Reset when expanded, or Clear when collapsed */}
         {isExpanded ? (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="submit"
+              className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs ${
+                hasPendingChanges
+                  ? 'bg-[#1B3C2C] text-white hover:bg-[#12281D] ring-2 ring-emerald-500/40'
+                  : 'bg-stone-900 text-white hover:bg-stone-800'
+              }`}
+              title="Apply search and filter settings"
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span>Get events</span>
+            </button>
             <button
               type="button"
               onClick={() => setIsExpanded(false)}
@@ -1185,17 +1343,17 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             >
               <Filter className="w-3.5 h-3.5 text-emerald-800" />
               <span>Collapse Filters</span>
-              {activeFiltersCount > 0 && (
+              {draftActiveFiltersCount > 0 && (
                 <span className="w-4 h-4 bg-emerald-800 text-white rounded-full text-[10px] flex items-center justify-center font-bold">
-                  {activeFiltersCount}
+                  {draftActiveFiltersCount}
                 </span>
               )}
               <ChevronUp className="w-3.5 h-3.5" />
             </button>
-            {activeFiltersCount > 0 && (
+            {(activeFiltersCount > 0 || draftActiveFiltersCount > 0) && (
               <button
                 type="button"
-                onClick={onResetFilters}
+                onClick={handleResetAll}
                 className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border border-stone-300 text-stone-700 hover:bg-stone-50 transition-colors cursor-pointer"
                 title="Reset all filters to defaults"
               >
@@ -1208,7 +1366,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           activeFiltersCount > 0 && (
             <button
               type="button"
-              onClick={onResetFilters}
+              onClick={handleResetAll}
               className="text-emerald-800 hover:underline font-medium cursor-pointer shrink-0"
             >
               Clear all filters ({activeFiltersCount})
@@ -1216,6 +1374,6 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           )
         )}
       </div>
-    </div>
+    </form>
   );
 };

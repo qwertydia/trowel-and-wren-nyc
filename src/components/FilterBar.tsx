@@ -47,6 +47,7 @@ import { TransitSelector } from './TransitSelector';
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
 import { DEFAULT_FILTERS, buildUrlWithFilters } from '../utils/filterUrlParams';
 import { filterEvents } from '../hooks/useFilteredEvents';
+import { AnalyticsEventProps, trackEvent } from '../utils/analytics';
 
 interface FilterBarProps {
   filters: FilterState;
@@ -122,6 +123,72 @@ function areFiltersEqual(a: FilterState, b: FilterState): boolean {
   );
 }
 
+function buildFilterAnalyticsProps(
+  next: FilterState,
+  resultsCount: number,
+  trigger: 'button' | 'enter'
+): AnalyticsEventProps {
+  const hasDayFilter =
+    next.daysOfWeek && next.daysOfWeek.length > 0 && next.daysOfWeek.length < 7;
+  const hasHourFilter = !next.allHours && (next.startHour > 0 || next.endHour < 24);
+  const trimmedQuery = next.searchQuery.trim().toLowerCase().slice(0, 80);
+
+  const props: AnalyticsEventProps = {
+    trigger,
+    results_count: resultsCount,
+    active_filter_count:
+      next.activityTypes.length +
+      next.locationTypes.length +
+      (next.recurrence !== 'All' ? 1 : 0) +
+      next.registrationTypes.length +
+      (next.selectedOrg ? 1 : 0) +
+      (next.nonprofitOnly ? 1 : 0) +
+      (next.kidFilter !== 'default' ? 1 : 0) +
+      (next.virtualFilter !== 'all' ? 1 : 0) +
+      (next.volunteerFilter !== 'all' ? 1 : 0) +
+      (next.durationFilter !== 'all' ? 1 : 0) +
+      (next.dataSourceFilter !== 'all' ? 1 : 0) +
+      (next.maxTransitMinutes > 0 ? 1 : 0) +
+      (next.transitHubId && next.transitHubId !== 'union_sq' ? 1 : 0) +
+      (hasDayFilter ? 1 : 0) +
+      (hasHourFilter ? 1 : 0) +
+      (trimmedQuery ? 1 : 0),
+  };
+
+  if (trimmedQuery) props.search_query = trimmedQuery;
+  if (next.activityTypes.length > 0) {
+    props.activity_types = [...next.activityTypes].sort().join(', ');
+  }
+  if (next.locationTypes.length > 0) {
+    props.location_types = [...next.locationTypes].sort().join(', ');
+  }
+  if (hasDayFilter) {
+    props.days_of_week = next.daysOfWeek.map((d) => DAY_OF_WEEK_SHORT[d]).join(', ');
+  }
+  if (hasHourFilter) {
+    props.hour_window = `${next.startHour}-${next.endHour}`;
+  }
+  if (next.recurrence !== 'All') props.recurrence = next.recurrence;
+  if (next.registrationTypes.length > 0) {
+    props.registration_types = [...next.registrationTypes].sort().join(', ');
+  }
+  if (next.selectedOrg) props.selected_org = next.selectedOrg;
+  if (next.transitHubId && next.transitHubId !== 'union_sq') {
+    props.transit_hub = next.transitHubId;
+  }
+  if (next.maxTransitMinutes > 0) props.max_transit_minutes = next.maxTransitMinutes;
+  if (next.kidFilter !== 'default') props.kid_filter = next.kidFilter;
+  if (next.virtualFilter !== 'all') props.virtual_filter = next.virtualFilter;
+  if (next.durationFilter !== 'all') props.duration_filter = next.durationFilter;
+  if (next.volunteerFilter !== 'all') props.volunteer_filter = next.volunteerFilter;
+  if (next.nonprofitOnly) props.nonprofit_only = true;
+  if (next.dataSourceFilter && next.dataSourceFilter !== 'all') {
+    props.data_source = next.dataSourceFilter;
+  }
+
+  return props;
+}
+
 export const FilterBar: React.FC<FilterBarProps> = ({
   filters,
   onFilterChange,
@@ -157,14 +224,18 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     2000
   );
 
-  const handleApplyFilters = () => {
+  const handleApplyFilters = (trigger: 'button' | 'enter' = 'button') => {
     if (!hasPendingChanges) return;
+    trackEvent(
+      'filters_applied',
+      buildFilterAnalyticsProps(draftFilters, previewResultsCount, trigger)
+    );
     onFilterChange(draftFilters);
   };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    handleApplyFilters();
+    handleApplyFilters('button');
   };
 
   const handleResetAll = () => {
@@ -488,7 +559,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
 
     if (tagName === 'INPUT' || tagName === 'SELECT') {
       e.preventDefault();
-      handleApplyFilters();
+      handleApplyFilters('enter');
     }
   };
 

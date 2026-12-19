@@ -54,4 +54,5 @@ localStorage.removeItem('umami.disabled');
 - `event_saved` / `event_unsaved` — bookmarking or removing a saved event (`event_id`, `event_title`, `category`, `borough`, `source_name`)
 - `external_link_clicked` — clicking an outbound link from a card or event modal (`event_id`, `event_title`, `source_name`, `link_type`: `event_details`, `google_maps`, `org_website`, or `data_source`, `url`)
 - `view_switched` — changing main tabs or sub-views (`view`, `sub_view`)
+- `filters_applied` — submitting filters via **Get events** or **Enter** (`trigger`, `results_count`, `active_filter_count`, plus only the active non-default filter fields such as `search_query`, `activity_types`, `location_types`, `days_of_week`, `hour_window`, `recurrence`, `registration_types`, `selected_org`, `transit_hub`, `max_transit_minutes`, `kid_filter`, `virtual_filter`, `duration_filter`, `volunteer_filter`, `nonprofit_only`, `data_source`)
 

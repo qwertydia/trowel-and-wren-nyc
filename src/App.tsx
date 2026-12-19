@@ -63,6 +63,7 @@ import {
   isValidDataSourceFilter,
   parseFiltersFromSearch,
 } from './utils/filterUrlParams';
+import { trackEvent } from './utils/analytics';
 
 const STORAGE_FILTERS_KEY = 'wildnyc_filters_v1';
 const STORAGE_INTRO_SEEN_KEY = 'trowel_wren_seen_intro_v1';
@@ -306,9 +307,22 @@ export default function App() {
   }, [filters]);
 
   const handleToggleSave = (id: string) => {
+    const isCurrentlySaved = savedEventIds.includes(id);
+    const matched =
+      events.find((e) => e.id === id) || liveEvents.find((e) => e.id === id);
+
     setSavedEventIds((prev) =>
       prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
     );
+
+    trackEvent(isCurrentlySaved ? 'event_unsaved' : 'event_saved', {
+      event_id: id,
+      category: matched?.activityType,
+      borough: matched ? (matched.isVirtual ? 'Virtual' : matched.borough) : undefined,
+      source_name: matched
+        ? matched.dataSourceName || matched.dataSourceId || matched.orgName
+        : undefined,
+    });
   };
 
   // Unified all events from live NYC OpenData sources
@@ -427,10 +441,32 @@ export default function App() {
       weekendSubTab: next.weekendSubTab ?? weekendSubTab,
       resourceTab: next.resourceTab ?? resourceTab,
     };
+    const hasChanged =
+      nextState.activeTab !== activeTab ||
+      nextState.allEventsView !== allEventsView ||
+      nextState.weekendSubTab !== weekendSubTab ||
+      nextState.resourceTab !== resourceTab;
+
     setActiveTab(nextState.activeTab);
     setAllEventsView(nextState.allEventsView);
     setWeekendSubTab(nextState.weekendSubTab);
     setResourceTab(nextState.resourceTab);
+
+    if (hasChanged) {
+      const subView =
+        nextState.activeTab === 'cards'
+          ? nextState.allEventsView
+          : nextState.activeTab === 'schedule'
+            ? nextState.weekendSubTab
+            : nextState.activeTab === 'resources'
+              ? nextState.resourceTab
+              : undefined;
+
+      trackEvent('view_switched', {
+        view: nextState.activeTab,
+        sub_view: subView,
+      });
+    }
 
     try {
       const nextUrl = buildAppRouteUrl(window.location.href, nextState);
@@ -445,6 +481,12 @@ export default function App() {
   const handleSelectEvent = (evt: NatureEvent) => {
     setSharedEventNotice(null);
     setSelectedEvent(evt);
+    trackEvent('event_opened', {
+      event_id: evt.id,
+      category: evt.activityType,
+      borough: evt.isVirtual ? 'Virtual' : evt.borough,
+      source_name: evt.dataSourceName || evt.dataSourceId || evt.orgName,
+    });
     try {
       const nextUrl = buildEventShareUrl(evt.id, window.location.href);
       window.history.replaceState(null, '', nextUrl);

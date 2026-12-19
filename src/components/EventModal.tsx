@@ -23,6 +23,7 @@ import {
 } from '../utils/eventLinks';
 import { isBestForKids, isVolunteerEvent } from '../utils/eventAudienceFilters';
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
+import { trackEvent } from '../utils/analytics';
 
 interface EventModalProps {
   event: NatureEvent | null;
@@ -99,6 +100,14 @@ export const EventModal: React.FC<EventModalProps> = ({
     (event.dataSourceId === 'greenthumb-opendata' ||
       event.locationType === 'Community Garden') &&
     !isGreenThumbSeason();
+
+  const trackOutbound = (linkType: 'event_details' | 'google_maps' | 'org_website' | 'data_source') => {
+    trackEvent('external_link_clicked', {
+      event_id: event.id,
+      source_name: event.dataSourceName || event.dataSourceId || event.orgName,
+      link_type: linkType,
+    });
+  };
 
   const handleShare = async () => {
     const shareUrl = buildEventShareUrl(event.id, window.location.href);
@@ -287,6 +296,7 @@ export const EventModal: React.FC<EventModalProps> = ({
                     href={googleMapsAddressUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => trackOutbound('google_maps')}
                     className="text-emerald-800 hover:text-emerald-950 inline-flex items-center gap-1 font-medium hover:underline"
                     title="Open address in Google Maps"
                   >
@@ -320,6 +330,7 @@ export const EventModal: React.FC<EventModalProps> = ({
                 href={eventDetailsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackOutbound('event_details')}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#1B3C2C] hover:bg-[#12281D] rounded-md transition-colors shadow-2xs"
               >
                 <span>{eventDetailsLabel}</span>
@@ -342,6 +353,7 @@ export const EventModal: React.FC<EventModalProps> = ({
                   href={event.orgWebsite}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackOutbound('org_website')}
                   className="text-emerald-800 hover:text-emerald-950 inline-flex items-center gap-1 font-medium hover:underline"
                 >
                   <span>{event.orgWebsite.replace(/^https?:\/\//, '')}</span>
@@ -366,6 +378,7 @@ export const EventModal: React.FC<EventModalProps> = ({
                 href={dataSourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackOutbound('data_source')}
                 className="text-emerald-800 hover:text-emerald-950 inline-flex items-center gap-1 font-medium hover:underline"
               >
                 <span>{dataSourceLinkText}</span>

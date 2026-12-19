@@ -47,3 +47,11 @@ localStorage.removeItem('umami.disabled');
 - `umami.disabled` only applies to **regular tabs in that one browser** on that domain. **Incognito/Private windows** (empty `localStorage`), **other browsers**, and **other devices** still send views unless disabled there too.
 - Because Umami is cookieless, it generates a rotating anonymous visitor hash from IP address + browser type. Visits from your normal window and an Incognito window on the same network may still count as the same unique visitor even though Incognito records new pageviews.
 - Clearing browser storage resets this flag, so you will need to re-run the command afterward.
+
+### Tracked Events
+
+- `event_opened` — opening an event details modal (`event_id`, `category`, `borough`, `source_name`)
+- `event_saved` / `event_unsaved` — bookmarking or removing a saved event (`event_id`, `category`, `borough`, `source_name`)
+- `external_link_clicked` — clicking an outbound link from a card or event modal (`event_id`, `source_name`, `link_type`: `event_details`, `google_maps`, `org_website`, or `data_source`)
+- `view_switched` — changing main tabs or sub-views (`view`, `sub_view`)
+

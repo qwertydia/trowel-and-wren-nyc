@@ -317,6 +317,7 @@ export default function App() {
 
     trackEvent(isCurrentlySaved ? 'event_unsaved' : 'event_saved', {
       event_id: id,
+      event_title: matched?.title,
       category: matched?.activityType,
       borough: matched ? (matched.isVirtual ? 'Virtual' : matched.borough) : undefined,
       source_name: matched
@@ -483,6 +484,7 @@ export default function App() {
     setSelectedEvent(evt);
     trackEvent('event_opened', {
       event_id: evt.id,
+      event_title: evt.title,
       category: evt.activityType,
       borough: evt.isVirtual ? 'Virtual' : evt.borough,
       source_name: evt.dataSourceName || evt.dataSourceId || evt.orgName,

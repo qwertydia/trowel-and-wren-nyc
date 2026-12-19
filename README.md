@@ -50,8 +50,8 @@ localStorage.removeItem('umami.disabled');
 
 ### Tracked Events
 
-- `event_opened` — opening an event details modal (`event_id`, `category`, `borough`, `source_name`)
-- `event_saved` / `event_unsaved` — bookmarking or removing a saved event (`event_id`, `category`, `borough`, `source_name`)
-- `external_link_clicked` — clicking an outbound link from a card or event modal (`event_id`, `source_name`, `link_type`: `event_details`, `google_maps`, `org_website`, or `data_source`)
+- `event_opened` — opening an event details modal (`event_id`, `event_title`, `category`, `borough`, `source_name`)
+- `event_saved` / `event_unsaved` — bookmarking or removing a saved event (`event_id`, `event_title`, `category`, `borough`, `source_name`)
+- `external_link_clicked` — clicking an outbound link from a card or event modal (`event_id`, `event_title`, `source_name`, `link_type`: `event_details`, `google_maps`, `org_website`, or `data_source`, `url`)
 - `view_switched` — changing main tabs or sub-views (`view`, `sub_view`)
 

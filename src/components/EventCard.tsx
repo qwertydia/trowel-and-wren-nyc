@@ -243,8 +243,10 @@ export const EventCard: React.FC<EventCardProps> = ({
             onClick={() =>
               trackEvent('external_link_clicked', {
                 event_id: event.id,
+                event_title: event.title,
                 source_name: event.dataSourceName || event.dataSourceId || event.orgName,
                 link_type: 'event_details',
+                url: eventDetailsUrl,
               })
             }
             className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 hover:text-emerald-950 bg-emerald-50 hover:bg-emerald-100/80 px-2.5 py-1 rounded border border-emerald-200/60 transition-colors"
